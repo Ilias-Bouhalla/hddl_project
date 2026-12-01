@@ -10,6 +10,41 @@ On remplace le [cue-conflict](https://arxiv.org/pdf/1811.12231) par un jeu de do
 
 L'idée sous-jacente : il existe une corrélation entre la taille du champ réceptif (RF) et le biais de texture des CNN.
 
+
+
+## Utilisation
+
+### Cloner
+
+Pour cloner le repo :
+
+```bash
+
+git clone https://github.com/Ilias-Bouhalla/hddl_project.git
+
+```
+
+
+Pour cloner avec les submodules (REFINED-BIAS) :
+
+```bash
+
+git clone  --recurse-submodules https://github.com/Ilias-Bouhalla/hddl_project.git
+
+```
+
+### Setup de l'environnement
+
+```bash
+
+cd hddl_project
+uv sync
+
+```
+
+
+
+
 ## Plan
 
 On va tester plusieurs hypothèses (en fonction de notre temps) :
@@ -46,6 +81,8 @@ WIP
 * **`Shape-Sens`** : sensibilité à la forme mesurée par `REFINED-BIAS` sur des images réduites aux contours de l'objet.
 * **`Texture-Sens`** : sensibilité à la texture mesurée par `REFINED-BIAS` sur des mosaïques de patchs où la structure globale est détruite.
 
+
+
 ## Sources
 
 * **REFINED-BIAS** : Kim et al., *On the Reliability of Cue Conflict and Beyond*, 2026 — [arXiv:2603.10834](https://arxiv.org/abs/2603.10834) · [GitHub](https://github.com/PumjunKim/REFINED-BIAS)
@@ -55,5 +92,6 @@ WIP
 * **RepLKNet** : Ding et al., *Scaling Up Your Kernels to 31×31*, CVPR 2022 — [GitHub](https://github.com/DingXiaoH/RepLKNet-pytorch)
 * **UniRepLKNet** : Ding et al., *UniRepLKNet*, CVPR 2024 — [GitHub](https://github.com/AILab-CVC/UniRepLKNet)
 * **Plan détaillé du projet** : [doc/plan.md](doc/plan.md)
+
 
 
