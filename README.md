@@ -10,6 +10,41 @@ On remplace le [cue-conflict](https://arxiv.org/pdf/1811.12231) par un jeu de do
 
 L'idée sous-jacente : il existe une corrélation entre la taille du champ réceptif (RF) et le biais de texture des CNN.
 
+
+
+## Utilisation
+
+### Cloner
+
+Pour cloner le repo :
+
+```bash
+
+git clone https://github.com/Ilias-Bouhalla/hddl_project.git
+
+```
+
+
+Pour cloner avec les submodules (REFINED-BIAS) :
+
+```bash
+
+git clone  --recurse-submodules https://github.com/Ilias-Bouhalla/hddl_project.git
+
+```
+
+### Setup de l'environnement
+
+```bash
+
+cd hddl_project
+uv sync
+
+```
+
+
+
+
 ## Plan
 
 On va tester plusieurs hypothèses (en fonction de notre temps) :
@@ -45,6 +80,8 @@ WIP
 * **`REFINED-BIAS`** : benchmark de Kim et al. (2026) qui remplace le `cue-conflict` par deux jeux d'images séparés (contours seuls pour la forme, mosaïques de patchs mélangés pour la texture) évalués par rang moyen (MRR) sur les 1 000 classes.
 * **`Shape-Sens`** : sensibilité à la forme mesurée par `REFINED-BIAS` sur des images réduites aux contours de l'objet.
 * **`Texture-Sens`** : sensibilité à la texture mesurée par `REFINED-BIAS` sur des mosaïques de patchs où la structure globale est détruite.
+* **`Receptive Field`** : région spatial d'une image source qui influence l'activation d'un neurone. Le RF théorique est calculé comme suit : $r_l = r_{l-1}+(k_l -1)\cdot \prod^{l-1}_{i=1}s_i$ où $r_l$ est la taille du RF au niveau $l$, $k_l$ est la taille du *kernel* au niveau $l$, et $s_i$ est le *stride* au niveau $i$.
+
 
 ## Sources
 
@@ -55,5 +92,6 @@ WIP
 * **RepLKNet** : Ding et al., *Scaling Up Your Kernels to 31×31*, CVPR 2022 — [GitHub](https://github.com/DingXiaoH/RepLKNet-pytorch)
 * **UniRepLKNet** : Ding et al., *UniRepLKNet*, CVPR 2024 — [GitHub](https://github.com/AILab-CVC/UniRepLKNet)
 * **Plan détaillé du projet** : [doc/plan.md](doc/plan.md)
+
 
 

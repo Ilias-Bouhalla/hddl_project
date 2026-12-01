@@ -10,12 +10,7 @@ wheels/
 .venv
 
 
-test_adain
-pytorch_AdaIN
-outputs
-MicroAST
-adain_wrapper.py
-AdaIN.md
-style_transfer_wrappers.py
-datasets/
+# Personal and local
+local_test/
+scratch/
 
