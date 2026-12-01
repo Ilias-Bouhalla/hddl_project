@@ -19,3 +19,6 @@ AdaIN.md
 style_transfer_wrappers.py
 datasets/
 
+
+# caches et artefacts locaux
+.cache/

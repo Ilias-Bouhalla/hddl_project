@@ -1,0 +1,25 @@
+model,family,recipe,origin,erf,notes
+resnet50.tv_in1k,resnet,tv1,timm,yes,ancre papier REFINDED-BIAS 0.5630/0.5684
+resnet18.tv_in1k,resnet,tv1,timm,yes,ancrage profondeur
+resnet152.tv_in1k,resnet,tv1,timm,yes,ancrage profondeur
+vgg16.tv_in1k,vgg,tv1,timm,yes,ancrage papier
+BagNet-9,bagnets,official,refined-bias,yes,RF borne 9 px
+BagNet-17,bagnets,official,refined-bias,yes,RF borne 17 px
+BagNet-33,bagnets,official,refined-bias,yes,RF borne 33 px
+resnet50.tv2_in1k,resnet,tv2,timm,yes,recette TV2 attention top-1 79.434 en 176 px
+resnext50_32x4d.tv2_in1k,resnext,tv2,timm,yes,recette TV2
+regnety_016.tv2_in1k,regnety,tv2,timm,yes,recette TV2
+resnet152.tv2_in1k,resnet,tv2,timm,yes,recette TV2
+resnet50.a2_in1k,resnet,a2,timm,yes,membre A de la paire A2
+convnext_tiny_hnf.a2h_in1k,convnext,a2h,timm,yes,membre B de la paire A2 meme recette
+resnet50.a1_in1k,resnet,a1,timm,yes,recette forte
+mobilenetv2_100.ra_in1k,mobilenetv2,ra,timm,yes,depthwise
+efficientnet_b0.ra_in1k,efficientnet,ra,timm,yes,depthwise
+convmixer_1024_20_ks9_p14.in1k,convmixer,in1k,timm,yes,depthwise noyau 9
+convnext_tiny.fb_in1k,convnext,fb,timm,yes,CNN moderne noyau 7 depthwise
+RepLKNet-31B,replknet,official,official,yes,noyaux 31x31 hors timm
+UniRepLKNet-T,unireplknet,official,official,yes,noyaux 13x13 hors timm
+InternImage-T,internimage,official,official,yes,DCNv3 operateur CUDA a compiler bonus
+convnextv2_tiny.fcmae_ft_in1k,convnext,fcmae,timm,no,FCMAE auto-supervise a traiter a part
+deit_small_patch16_224.fb_in1k,deit,fb,timm,no,transformer hors analyse ERF
+swin_tiny_patch4_window7_224.ms_in1k,swin,ms,timm,no,transformer hors analyse ERF
