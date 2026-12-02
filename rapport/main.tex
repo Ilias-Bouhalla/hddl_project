@@ -22,7 +22,7 @@ Alors que le protocole \textit{cue-conflict} \cite{geirhos2019imagenet} concluai
 
 Dans ce projet, nous reprenons le cadre expérimental de \cite{kim2026refinedbias} afin d'étudier systématiquement la relation entre la taille du \textbf{champ réceptif} (RF théorique puis effectif \cite{luo2016understanding}) et la sensibilité forme/texture des CNN, avant de l'étendre aux architectures modernes à grands noyaux.
 
-\section{Protocole et métriques (Volet A)}
+\section{Protocole et métriques}
 
 Chaque modèle est évalué en résolution $224{\times}224$ (\texttt{Resize(256)} + \texttt{CenterCrop(224)}) avec sa normalisation ImageNet native. Pour chaque image $i$, on relève le rang $r_i \in \{1, \dots, 1000\}$ de la vraie classe dans le vecteur de probabilités complet. Les sensibilités sont mesurées par \textit{Mean Reciprocal Rank} (MRR), qui pénalise moins une erreur proche du top-1 (rang 2 $\rightarrow 0.5$ contre $0.0$ en top-1) :
 \begin{gather*}
