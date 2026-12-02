@@ -22,3 +22,7 @@ datasets/
 
 # caches et artefacts locaux
 .cache/
+
+# donnees factices et figures generees
+results/fake/
+results/figures/
