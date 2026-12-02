@@ -14,3 +14,8 @@ wheels/
 local_test/
 scratch/
 
+
+# caches et artefacts locaux du volet C
+.cache/
+results/fake/
+results/figures/
