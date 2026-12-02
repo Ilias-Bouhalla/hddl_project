@@ -34,6 +34,7 @@ META_COLUMNS = [
     "params_M",
     "top1",
     "top1_source",
+    "timm_name",
 ]
 
 SHAPE_CLASSES = [

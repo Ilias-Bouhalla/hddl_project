@@ -112,12 +112,14 @@ def test_le_verdict_recalcule_reproduit_le_test_dore() -> None:
 
 
 def test_le_registre_et_les_metadonnees_ont_la_meme_longueur() -> None:
+    """meta.csv doit couvrir exactement le registre (src/models_list.py)."""
     import pandas as pd
 
-    models = pd.read_csv(ROOT / "results" / "models.csv")
+    from models_list import PAPER_CNN_MODELS
+
     meta = pd.read_csv(ROOT / "results" / "meta.csv")
-    assert len(models) == len(meta)
-    assert set(models["model"]) == set(meta["model"])
+    assert len(meta) == len(PAPER_CNN_MODELS)
+    assert set(meta["model"]) == set(PAPER_CNN_MODELS)
     assert meta["top1"].between(0, 1).all()
     assert meta["depthwise"].isin([0, 1]).all()
 

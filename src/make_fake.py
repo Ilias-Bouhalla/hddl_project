@@ -87,6 +87,16 @@ def _build_ranks(rng, registry, targets, grid_factors) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
+def _registry() -> pd.DataFrame:
+    """Le registre du projet : src/models_list.py (memes cles que ranks.csv)."""
+    from models_list import PAPER_CNN_MODELS
+
+    return pd.DataFrame(
+        [{"model": key, "family": entry["family"], "recipe": entry["recipe"]}
+         for key, entry in PAPER_CNN_MODELS.items()]
+    )
+
+
 def _classes() -> pd.DataFrame:
     """Les 20 classes et leur cue, d'après le contrat."""
     shape = ["balloon", "book", "camera", "cassette", "clock", "hourglass", "ipod", "mouse", "revolver", "soccer_ball"]
@@ -113,8 +123,8 @@ def _targets(game: str, registry: pd.DataFrame, rng) -> tuple[dict, dict, dict]:
     if game == "signal_famille":
         targets = {}
         for m in models:
-            if m.startswith("BagNet"):
-                base = {"BagNet-9": 0.05, "BagNet-17": 0.10, "BagNet-33": 0.24}[m]
+            if m.startswith("bagnet"):
+                base = {"bagnet9": 0.05, "bagnet17": 0.10, "bagnet33": 0.24}[m]
                 targets[m] = (base, 0.75)
             else:
                 value = float(rng.uniform(0.52, 0.58))
@@ -123,9 +133,9 @@ def _targets(game: str, registry: pd.DataFrame, rng) -> tuple[dict, dict, dict]:
         # nettement au-dessus : la relation globale est portée par eux seuls.
         # (Si un autre modèle se retrouvait entre 9 et 33, le rang de
         # Spearman serait dilué et le test ne verrait plus rien.)
-        for m, value in zip(("BagNet-9", "BagNet-17", "BagNet-33"), (9, 17, 33)):
+        for m, value in zip(("bagnet9", "bagnet17", "bagnet33"), (9, 17, 33)):
             erf[m] = value
-        others = [m for m in models if not m.startswith("BagNet")]
+        others = [m for m in models if not m.startswith("bagnet")]
         for i, m in enumerate(others):
             erf[m] = 100.0 + 5.0 * i
         return targets, erf, {}
@@ -161,7 +171,7 @@ def build_game(game: str, seed: int = SEED) -> tuple[pd.DataFrame, pd.DataFrame]
     """(ranks.csv, erf.csv) du jeu demandé."""
     rng = np.random.default_rng(seed)
     registry = _classes()
-    models = pd.read_csv(ROOT / "results" / "models.csv")
+    models = _registry()
     base_game = "signal_partage" if game == "contrat_viole" else game
     targets, erf, factors = _targets(base_game, models, rng)
     ranks = _build_ranks(rng, registry, targets, factors)
