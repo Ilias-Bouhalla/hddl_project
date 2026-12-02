@@ -19,3 +19,11 @@ scratch/
 .cache/
 results/fake/
 results/figures/
+
+# artefacts LaTeX
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.toc

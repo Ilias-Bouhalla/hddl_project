@@ -1,0 +1,759 @@
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage{microtype}
+
+\definecolor{bleu}{HTML}{1F3A5F}
+\definecolor{vert}{HTML}{2E6B4F}
+\definecolor{orange}{HTML}{A85B13}
+\definecolor{grisfond}{HTML}{F5F6F8}
+
+\hypersetup{colorlinks=true, linkcolor=bleu, urlcolor=bleu, citecolor=bleu}
+\setlist{itemsep=2pt, topsep=4pt}
+\captionsetup{font=small, labelfont=bf}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{4.5pt}
+\frenchspacing
+\renewcommand{\contentsname}{Sommaire}
+\newcommand{\og}{«}
+\newcommand{\fg}{»}
+
+\tcbset{
+  boxrule=0.7pt, arc=1.5pt, left=6pt, right=6pt, top=5pt, bottom=5pt,
+  colback=grisfond, colframe=bleu, fonttitle=\bfseries
+}
+
+\newenvironment{cadre}[1]{%
+  \begin{tcolorbox}[colback=grisfond,colframe=bleu,title={#1}]\small}{\end{tcolorbox}}
+\newenvironment{alerte}[1]{%
+  \begin{tcolorbox}[colback=orange!6,colframe=orange,title={#1}]\small}{\end{tcolorbox}}
+\newenvironment{resultat}[1]{%
+  \begin{tcolorbox}[colback=vert!6,colframe=vert,title={#1}]\small}{\end{tcolorbox}}
+\newcommand{\cmd}[1]{\texttt{\small #1}}
+\newcommand{\m}[1]{\ensuremath{\mathbf{#1}}}
+
+\title{\vspace{-1.2cm}\textbf{« Les CNN s'appuient-ils sur la texture ou sur la forme ?}\\
+\large Le cours du volet C : métadonnées, analyse statistique et protocole\\[0.3em]
+\normalsize\color{bleu}Un document de travail pour l'auteur et son relecteur}
+\author{Volet C — métadonnées \& analyse\\ \small Projet REFINED-BIAS $\times$ champ réceptif}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-1.2cm}
+
+\begin{flushleft}\small
+Ce document explique \textbf{tout ce que fait le volet C} : la théorie globale du projet,
+les notions dont il a besoin, le code écrit, les expériences menées et leurs résultats.
+Il est écrit à deux vitesses~: le corps du texte s'adresse au néophyte qui découvre
+le sujet, les encadrés, les tableaux et les annexes s'adressent à l'expert qui
+doit reprendre le travail.
+\end{flushleft}
+
+\tableofcontents
+\newpage
+
+\section{Comment lire ce document}
+
+\begin{cadre}{Trois niveaux de lecture}
+\begin{enumerate}[label=\alph*)]
+\item \textbf{Les encadrés \og À retenir \fg} : si vous ne lisez que ça, vous savez de quoi
+parle le projet et ce que votre partie apporte.
+\item \textbf{Le corps du texte} : la théorie et le raisonnement, avec le minimum de
+mathématiques nécessaire. Aucune notion n'est supposée connue.
+\item \textbf{Les annexes} : le détail opérationnel — formules exactes, contrat des
+fichiers, commandes, et les questions \og à comprendre \fg{} de l'issue~\#8 avec leurs
+réponses (c'est la liste que vous devez pouvoir restituer à la revue croisée).
+\end{enumerate}
+\end{cadre}
+
+\section{Le point de départ : quelle question, et pourquoi elle est reopened}
+
+\subsection{Deux indices suffisent à reconnaître un objet}
+
+Pour identifier un chat, un humain dispose de deux familles d'indices~:
+\begin{itemize}
+\item la \textbf{forme} : sa silhouette, le contour de son corps, la position de ses oreilles ;
+\item la \textbf{texture} : les rayures, la fourrure, la matière, les reflets.
+\end{itemize}
+Ces deux indices sont \emph{indépendants} : on peut dessiner la forme d'un chat
+sans aucune texture (un contour sur fond noir), et on peut fabrication une texture
+de pelage sans aucune forme (une mosaïque de bouts de fourrure).
+
+\subsection{Geirhos et al.\ (2019) : le \emph{cue-conflict}}
+
+L'idée qui a fait le preprint~: construire des images \emph{trompées}, où la forme
+d'un chat est remplie de la texture d'un éléphant, et demander au modèle de classer.
+Sur ces images, les CNN classent massivement par la \textbf{texture}
+(ResNet-50~: 22\,\% de préférence pour la forme seulement). D'où le slogan
+qui a circulé~: \emph{les CNN sont biaisés vers la texture}.
+
+\subsection{La contestation : Burgert et al.\ (2025)}
+
+Le résultat est fragile. En 2025, Burgert et al.\ reproduisent le protocole en
+supprimant les indices \emph{un par un}, de façon contrôlée, au lieu de les
+opposer. Leur conclusion~: les CNN ImageNet ne sont \emph{pas} texture-biaisés,
+ils s'appuient surtout sur la \textbf{forme locale}. Le \og biais texture \fg{}
+n'était peut-être qu'un artefact du stimulus.
+
+\subsection{Kim et al.\ (2026) : REFINED-BIAS, un benchmark propre}
+
+REFINED-BIAS remplace le cue-conflict par \textbf{deux jeux d'images séparés} :
+\begin{itemize}
+\item le jeu \textbf{forme} : des objets réduits à leurs contours (traits blancs sur fond noir) ;
+\item le jeu \textbf{texture} : des mosaïques de patchs mélangés, en grilles de
+$4\times4$, $8\times8$, $16\times16$ et $32\times32$.
+\end{itemize}
+Chaque image est classée sur les 1\,000 classes d'ImageNet, et l'on ne garde que
+le \textbf{rang} du vrai label. Kim obtient, pour le ResNet-50 de référence,
+Shape-Sens $=0{,}5630$ et Texture-Sens $=0{,}5684$ : \textbf{aucune préférence}.
+Sur le cue-conflict, ce même modèle était texture-préférant à 82\,\%.
+
+\begin{alerte}{Attention à la lecture}
+« $0{,}5630$ contre $0{,}5684$ » ne veut \emph{pas} dire « pas de biais texture ».
+Les intervalles de confiance se recouvrent~: le résultat est \emph{non significatif}.
+La formulation juste est~: \emph{le ResNet-50 est faiblement sensible aux deux cues}
+(46\,\% de top-1 sur les classes « forme », 63\,\% sur les classes « texture »).
+Écrire « les CNN n'ont pas de biais texture » serait une surinterprétation.
+\end{alerte}
+
+\subsection{Alors, que reste-t-il à faire ?}
+
+La question « les CNN sont-ils texture-biaisés~? » est \textbf{contestée trois fois}
+(Geirhos 2019, Burgert 2025, Kim 2026). Une question déjà contestée trois fois
+n'est plus une question de recherche~: c'est une question de \emph{diagnostic}.
+
+REFINED-BIAS laisse un point ouvert, et c'est celui que nous prenons~:
+\begin{quote}
+Kim et al.\ observent sur 14 CNN anciens une très forte corrélation entre la
+\textbf{taille du champ réceptif} et la sensibilité à la forme
+($\rho = 0{,}938$). Mais ils n'utilisent que le champ réceptif \textbf{théorique},
+qui \emph{sature} : pour un ResNet-50 il vaut 427\,px alors que l'image
+en fait 224. Et ils n'ont testé \textbf{aucun CNN moderne}.
+\end{quote}
+
+\begin{cadre}{À retenir (le projet en quatre phrases)}
+\begin{enumerate}
+\item On veut savoir si la corrélation « champ réceptif $\rightarrow$ biais
+forme/texture » tient encore quand on la mesure sur des CNN modernes, avec un
+champ réceptif \emph{effectif} et non théorique.
+\item Le champ réceptif théorique est saturé : il ne distingue plus rien entre
+les CNN modernes. Il faut le mesurer (ERF, Luo et al.\ 2016).
+\item Un second piège : les images « texture » sont des mosaïques de patchs, et
+leur granularité \emph{interagit mécaniquement} avec le champ réceptif. Kim
+n'analyse jamais cela~: c'est notre angle mort.
+\item Notre partie (\textbf{volet C}) fournit les métadonnées et toute
+l'analyse statistique~: c'est là que se décide ce que l'on peut conclure,
+et c'est là que se tiennent les règles de décision.
+\end{enumerate}
+\end{cadre}
+
+\section{Les notions nécessaires}
+
+\subsection{Shape-Sens et Texture-Sens : définition}
+
+Pour un modèle $m$ et une image $i$, on note $\mathrm{rank}_i$ la position du
+vrai label dans la liste des 1\,000 classes triée par probabilité décroissante~:
+$\mathrm{rank}_i = 1$ si le vrai label est la classe la plus probable,
+$2$ s'il est la deuxième, etc. On définit alors
+\[
+  \mathrm{Shape\text{-}Sens}(m) = \frac{1}{N_{\text{shape}}}\sum_{i \in \text{shape}} \frac{1}{\mathrm{rank}_i},
+  \qquad
+  \mathrm{Texture\text{-}Sens}(m) = \frac{1}{N_{\text{texture}}}\sum_{i \in \text{texture}} \frac{1}{\mathrm{rank}_i}.
+\]
+Interprétation~: la contribution d'une image est $1/\mathrm{rank}_i$, donc
+$1$ si elle est parfaitement classée, $1/2$ si elle est en deuxième position,
+et presque $0$ si elle est loin. La moyenne est \emph{donc} la fraction
+d'images « presque bien classées », pondérée par le rang.
+
+\subsection{Pourquoi $1/\mathrm{rank}$ et pas le top-1 ?}
+
+Le top-1 jette toute information au-delà de la première place~: une image
+classée en deuxième position compte autant qu'une image classée en 1\,000.
+La reciprocal rank (MRR) garde cette information~: une deuxième place vaut
+$0{,}5$. C'est la métrique de REFINED-BIAS, et c'est le seul choix qui rende
+les chiffres comparables au papier.
+
+\subsection{Les trois métriques, et pourquoi l'une des trois est la nôtre}
+
+\begin{longtable}{p{3.4cm}p{5.6cm}p{6.2cm}}
+\toprule
+\textbf{Nom} & \textbf{Définition} & \textbf{Statut dans notre analyse} \\
+\midrule
+\endhead
+\texttt{pref\_sens} &
+$\mathrm{Shape\text{-}Sens}/(\mathrm{Shape\text{-}Sens}+\mathrm{Texture\text{-}Sens})$ &
+La « préférence » de Kim (Eq.~2-3, p.~10). Comparable au papier, mais \textbf{sans
+intervalle de confiance} : c'est un ratio. \\
+\texttt{bias\_acc} &
+part des images classées en tête, forme sur forme $+$ texture &
+L'« accuracy-based bias » de Kim (\S3.2). L'ancre de comparabilité, calculable
+gratuitement depuis \texttt{ranks.csv} seul. \\
+\texttt{d\_sens} &
+$\mathrm{Shape\text{-}Sens}-\mathrm{Texture\text{-}Sens}$ &
+\textbf{La nôtre, et la primitive.} C'est une différence : elle se bootstrap,
+donc elle porte un intervalle. \\
+\bottomrule
+\end{longtable}
+
+\begin{alerte}{Pourquoi le ratio ne peut pas être notre chiffre-titre}
+Avec 10 classes par côté, « $0{,}50$ contre $0{,}52$ » n'est pas séparable du
+bruit~: l'écart est du même ordre que l'incertitude d'échantillonnage. Une
+différence, elle, a un intervalle, et on peut écrire « confirmée », « rejetée »
+ou « non concluant ». Un ratio n'a pas d'intervalle~: on ne peut pas trancher.
+\end{alerte}
+
+\subsection{Le champ réceptif : théorique et effectif}
+
+Le \textbf{champ réceptif} (RF) d'une unité est la zone de l'image dont elle
+dépend. Deux grandeurs~:
+\begin{itemize}
+\item le RF \textbf{théorique} : calculé par propagation des gradients, à travers
+toutes les couches. Pour un ResNet-50 il vaut 427\,px, pour un ResNet-18
+435\,px, pour un BagNet-9 \textbf{9\,px} seulement. C'est ce que Kim corrèle
+à la sensibilité.
+\item le RF \textbf{effectif} (ERF, Luo et al.\ 2016) : mesuré par le gradient
+réel. On prend la dernière carte de caractéristiques avant le pooling, on
+backward depuis l'unité centrale, et on mesure le rayon qui contient 50\,\%
+(\texttt{erf\_r50\_px}) ou 90\,\% (\texttt{erf\_r90\_px}) de la masse du gradient.
+\end{itemize}
+
+\begin{cadre}{Pourquoi c'est le cœur du projet}
+Le RF théorique \emph{sature} : dès qu'il dépasse la taille de l'image
+(224\,px), il ne distingue plus rien. Or \emph{tous} les CNN modernes ont un
+RF théorique supérieur à 224\,px~: ResNet-18 $\rightarrow$ 435\,px, ResNet-50 $\rightarrow$ 427\,px,
+ResNet-152 $\rightarrow$ 1451\,px, InceptionV3 $\rightarrow$ 1311\,px. Seuls les BagNet-9/17/33
+(9 à 33\,px) restent en dessous.
+\end{cadre}
+
+Conséquence directe~: l'axe « champ réceptif » du papier de Kim n'a, sur les
+CNN modernes, que \textbf{deux ou trois niveaux distincts}. Or une corrélation
+de rang a besoin de variation~: il faut au moins 5 niveaux pour qu'elle soit
+estimable de façon informative. D'où les deux colonnes que nous demandons à
+P2 d'ajouter au fichier ERF~:
+\begin{itemize}
+\item \texttt{erf\_mass\_gt56} : masse du gradient \emph{hors} du carré central
+de $\pm56$\,px (56\,px = un patch de la grille $4\times4$ sur 224\,px). Mesure
+directe de « jusqu'où le modèle regarde » ;
+\item \texttt{erf\_sigma\_px} : écart-type pondéré par la masse du gradient.
+\end{itemize}
+Si ces deux colonnes restent plates sur tous les CNN modernes, alors le
+résultat du projet est une \textbf{non-testabilité}, et c'est un résultat
+publiable.
+
+\subsection{La granularité du stimulus : le piège n°3}
+
+Les images « texture » sont des \emph{mosaïques de patchs}. La taille du patch
+dépend de la grille~:
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+grille & $4\times4$ & $8\times8$ & $16\times16$ & $32\times32$ \\
+\midrule
+taille du patch & 56\,px & 28\,px & 14\,px & 7\,px \\
+\bottomrule
+\end{tabular}
+\end{center}
+À 56\,px, un patch contient une \emph{partie} d'objet~: il y a donc de la forme
+dans le stimulus « texture ». À 7\,px, on est à l'échelle des éléments de
+texture (rayures de zèbre~: 5--10\,px~; graines de fraise~: 3--5\,px).
+
+D'où l'interaction mécanique~: un modèle à \emph{petit} RF voit des patchs
+intacts, un modèle à \emph{grand} RF voit les frontières incohérentes entre
+patchs. Une corrélation « petit RF $\rightarrow$ forte Texture-Sens » peut donc
+être \textbf{fabriquée par le stimulus}. Kim n'analyse jamais la granularité
+(le mot \og grid \fg{} apparaît deux fois dans tout le papier)~: c'est
+précisément le test que nous ajoutons.
+
+\subsection{La variable qu'on oublie toujours : la recette}
+
+« Même jeu de données » ne veut pas dire « même entraînement ». Kim le montre
+lui-même (Table D)~: à architecture fixée, la Shape-Sens du ResNet-50 passe de
+$0{,}5630$ (recette torchvision V1) à $0{,}8532$ selon la recette
+d'entraînement. La recette est donc une \textbf{covariable} à contrôler, pas un
+détail.
+
+\section{Ce que fait le volet C}
+
+\subsection{Le registre, et pourquoi il est le point le plus fragile du projet}
+
+Le fichier \texttt{src/models\_list.py} fait foi~: il associe à chaque modèle
+son nom (qui est la \textbf{clé}), son URL de poids, sa famille d'architecture,
+sa recette et son champ réceptif publié par Kim. Les trois fichiers
+\texttt{ranks.csv}, \texttt{erf.csv} et \texttt{meta.csv} doivent employer
+\textbf{exactement} cette clé.
+
+\begin{alerte}{Le mode de panne le plus probable du projet}
+Si le volet A écrit \texttt{resnet50} et le volet C écrit
+\texttt{resnet50.tv\_in1k}, la jointure est vide. Rien ne casse, aucun message
+d'erreur, les notebooks tournent, les figures sont vides~: le projet produit
+zéro résultat sans lever la moindre exception. C'est pour cela qu'un
+\textbf{validateur de contrats} est écrit dès le début, et qu'il vérifie
+l'égalité des ensembles de clés entre les trois fichiers.
+\end{alerte}
+
+\subsection{\texttt{results/meta.csv} : les covariables de l'analyse}
+
+Une corrélation entre champ réceptif et sensibilité ne prouve rien si elle
+peut s'expliquer par une autre variable. \texttt{meta.csv} fournit les
+covariables~: précision top-1 (un modèle plus précis peut être plus sensible
+sans que le RF y soit pour quelque chose), recette, taille de noyau,
+depthwise, nombre de paramètres.
+
+Chaque colonne est \textbf{calculée}, jamais recopiée~:
+\begin{itemize}
+\item \texttt{params\_M} : $\sum_p \mathrm{numel}(p)/10^6$ sur le modèle réellement
+chargé (donc sans téléchargement de poids)~;
+\item \texttt{max\_kernel}, \texttt{depthwise} : introspection des \texttt{nn.Conv2d}
+(\texttt{depthwise} $\Leftrightarrow$ \texttt{groups == in\_channels > 1})~;
+\item \texttt{top1} : les résultats publiés de timm, à la \textbf{résolution native}
+du checkpoint, en fraction dans $[0,1]$.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{llcrrrl}
+\toprule
+Modèle & famille & réc. & noyau & depthwise & params (M) & top-1 \\
+\midrule
+\texttt{bagnet9} & bagnet & official & 3 & 0 & 15.69 & 0.4636 \\
+\texttt{bagnet17} & bagnet & official & 3 & 0 & 16.21 & 0.5865 \\
+\texttt{bagnet33} & bagnet & official & 3 & 0 & 18.31 & 0.6421 \\
+\texttt{alexnet} & alexnet & tv1 & 11 & 0 & 61.10 & 0.5655 \\
+\texttt{vgg11\_bn} & vgg & tv1 & 7 & 0 & 132.87 & 0.7037 \\
+\texttt{vgg16} & vgg & tv1 & 7 & 0 & 138.36 & 0.7159 \\
+\texttt{vgg16\_bn} & vgg & tv1 & 7 & 0 & 138.37 & 0.7335 \\
+\texttt{vgg19\_bn} & vgg & tv1 & 7 & 0 & 143.68 & 0.7423 \\
+\texttt{resnet18} & resnet & tv1 & 7 & 0 & 11.69 & 0.6975 \\
+\texttt{resnet34} & resnet & tv1 & 7 & 0 & 21.80 & 0.7330 \\
+\texttt{resnet50} & resnet & tv1 & 7 & 0 & 25.56 & 0.7616 \\
+\texttt{resnet101} & resnet & tv1 & 7 & 0 & 44.55 & 0.7740 \\
+\texttt{resnet152} & resnet & tv1 & 7 & 0 & 60.19 & 0.7833 \\
+\texttt{inception\_v3} & inception & tv1 & 7 & 0 & 23.84 & 0.7747 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{cadre}{À retenir : la règle de lecture de \texttt{max\_kernel}}
+Le plus grand noyau \emph{inclut le stem} (l'entrée)~: 7 pour un ResNet à
+cause du $7\times7$ initial, 14 pour un ConvMixer à cause du patch-embed.
+C'est une convention, pas une taille de noyau « de bloc » : il faut l'écrire,
+sinon deux personnes lisent la même colonne différemment.
+\end{cadre}
+
+\subsection{Le validateur de contrats}
+
+Un fichier CSV mal formé \emph{ne signale pas} son erreur~: elle ressurgit plus
+tard, dans l'analyse, sous la forme d'un résultat faux. Le validateur
+(\texttt{src/validate\_contracts.py}) contrôle~: les colonnes exactes, les
+domaines de valeurs, le fait que \texttt{grid} est vide pour la cue
+\texttt{shape}, la cohérence entre le \texttt{grid} et le nom de fichier, la
+unicité $(\text{model},\text{file})$, les 6\,000 lignes par modèle, et
+l'égalité des clés entre les trois fichiers. Il est utilisé par le notebook,
+par les tests, et par chaque membre avant de commit.
+
+\subsection{Le générateur de données factices : pourquoi il n'est pas un détail}
+
+Les volets A et B ne livrent pas leurs fichiers avant la fin de la journée. Il
+faut donc écrire l'analyse \emph{avant} les données, et la valider sur des
+données dont on connaît la réponse. Six jeux sont générés~: cinq « de
+décision » et un « hors contrat ».
+
+\subsection{Le module d'analyse}
+
+Toutes les fonctions vivent dans \texttt{src/analysis.py}, et non dans les
+cellules du notebook~: elles sont ainsi relisibles et testables sans Jupyter, et
+le notebook devient une démonstration plutôt qu'une implémentation.
+\begin{itemize}
+\item \texttt{sens(df)} : les sensibilités et les trois métriques.
+\item \texttt{sens\_by\_grid(df)} : la Texture-Sens par grille (le test d'artefact).
+\item \texttt{bootstrap\_ci(df, level, B)} : les intervalles, à deux niveaux (voir \S3.5).
+\item \texttt{spearman}, \texttt{partial\_spearman} : les corrélations.
+\item \texttt{leave\_one\_family\_out(df, x, y)} : la robustesse aux familles.
+\item \texttt{decision(rho, min\_loo, n\_levels)} : la règle de décision.
+\end{itemize}
+
+\subsection{Les deux niveaux de bootstrap}
+
+\begin{center}
+\begin{tabular}{p{4.2cm}p{11.4cm}}
+\toprule
+\textbf{Niveau} & \textbf{Ce qu'il rééchantillonne, et ce qu'il mesure} \\
+\midrule
+\texttt{image} & Les images \emph{dans chaque classe}. Mesure le bruit d'échantillonnage
+simple~: si on redessinait les images, le résultat bougerait-il~? \\
+\texttt{class} & Les \emph{classes} elles-mêmes (10 par côté). Mesure la dépendance aux
+classes~: est-ce que le résultat tient quand on change le jeu de classes~? \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le niveau \texttt{class} est le plus honnête ici, et le plus prudent~: avec
+10 classes par côté, c'est lui qui doit être cité. Les deux sont calculés, et
+le rapport cite le niveau classe.
+
+\subsection{Les règles de décision, pré-enregistrées}
+
+Elles sont écrites \textbf{avant} de voir les données réelles, dans le notebook
+et dans \texttt{src/analysis.py}. C'est la seule protection contre le
+« j'ai cherché le seuil jusqu'à ce que ça colle ». Une règle qui ne peut pas
+dire « non concluant » est une règle mal écrite~: le mot est autorisé partout.
+
+\begin{center}
+\small
+\begin{tabular}{p{1.5cm}p{6.6cm}p{7.4cm}}
+\toprule
+\textbf{Branche} & \textbf{Condition} & \textbf{Titre produit} \\
+\midrule
+B4 & le prédicteur a moins de 5 niveaux distincts & « L'ampleur publiée n'est pas testable sur des CNN modernes, faute de variance du prédicteur » \\
+T3 & exclure une famille fait s'effondrer la relation
+(min-LOO $<0{,}20$ et perte $\ge 0{,}30$) & « La corrélation apparente ne repose pas sur une relation générale » \\
+T1 & $\rho\ge0{,}60$, min-LOO $\ge0{,}40$, $\ge5$ niveaux, et $\rho\ge0{,}938$ & « Le RF effectif prédit-il la sensibilité forme/texture~? » \\
+T1' & idem T1 mais $\rho<0{,}938$ & « Relation réelle, d'ampleur inférieure à la publiée » \\
+--- & min-LOO entre $0{,}20$ et $0{,}40$ & suffixe~: « (relation fragile à l'exclusion d'une famille) » \\
+--- & tout le reste & « Non concluant » \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{cadre}{Une règle a été réécrite avant les données réelles (et c'est légitime)}
+Exiger $\rho \ge 0{,}60$ \emph{et} un leave-one-family-out effondré est
+mathématiquement inatteignable avec 24 modèles~: trois points discordants ne
+portent jamais un $\rho$ de $0{,}60$ (mesuré~: $0{,}317$ sur le jeu prévu pour
+ça). Le signal pertinent n'est pas le niveau de $\rho$ mais son
+\emph{effondrement} quand on exclut une famille — d'où le seuil sur
+$\rho - \mathrm{min\text{-}LOO}$. La correction est faite \emph{avant} de voir
+les données réelles, donc elle ne viole pas la pré-registration.
+\end{cadre}
+
+\subsection{Le notebook et les trois figures}
+
+\begin{enumerate}
+\item \textbf{ERF contre Shape-Sens et Texture-Sens}, points étiquetés par famille,
+avec l'ancrage de Kim tracé en gris. C'est la figure qui porte la réponse à H1.
+\item \textbf{Texture-Sens en fonction de la taille de grille}, une courbe par
+modèle. C'est le test d'artefact de la granularité, que le papier de Kim
+n'analyse jamais.
+\item \textbf{Shape-Sens / Texture-Sens par modèle avec intervalles de
+confiance}, et la différence $d_{sens}$ avec son intervalle au niveau classe.
+\end{enumerate}
+
+\section{Les expériences}
+
+\subsection{Les six jeux factices}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.4cm}p{7.2cm}p{4.6cm}}
+\toprule
+\textbf{Jeu} & \textbf{Construction} & \textbf{Verdict attendu} \\
+\midrule
+\texttt{signal\_partage} & la différence forme/texture suit le RF, répartie sur toutes
+les familles & confirmée (T1) \\
+\texttt{signal\_famille} & la relation n'existe que pour les 3 BagNet & portée par une
+famille (T3) \\
+\texttt{grille\_inverse} & le pic de granularité est en $32\times32$, pas en $4\times4$ &
+statistique locale pure, pas un artefact \\
+\texttt{nul} & aucune relation nulle part & non concluant \\
+\texttt{erf\_degenere} & la relation existe, mais le prédicteur n'a que 3 niveaux &
+puissance insuffisante (B4) \\
+\texttt{contrat\_viole} & fichiers hors contrat & le validateur doit refuser \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Le dernier point est la contrepartie du premier~: un jeu factice ne prouve
+rien du monde, il prouve que \emph{le code sait distinguer une vraie relation
+d'un artefact}. Les verdicts sont figés dans \texttt{results/expected\_fake.json}
+et vérifiés par les tests~: si quelqu'un touche aux seuils, le test casse.
+
+\subsection{Validation sur les données réelles : la reproduction de Kim}
+
+Le volet A a reproduit la référence (MRR forme $0{,}5630$ / texture $0{,}5684$).
+En appliquant \emph{notre} code sur ces données réelles, on retrouve les
+sensibilités publiées par Kim~:
+
+\begin{center}
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+Modèle & RF (px) & Shape-Sens (nous) & (Kim) & Texture-Sens (nous) & (Kim) & écart \\
+\midrule
+\texttt{resnet18} & 435 & 0.5741 & 0.5741 & 0.5675 & 0.5674 & 0.00001 \\
+\texttt{resnet50} & 427 & 0.5630 & 0.5630 & 0.5684 & 0.5684 & 0.00001 \\
+\texttt{vgg11\_bn} & 150 & 0.4523 & 0.4523 & 0.7358 & 0.7358 & 0.00002 \\
+\texttt{resnet101} & 971 & 0.6590 & 0.6590 & 0.5303 & 0.5303 & 0.00003 \\
+\texttt{resnet34} & 899 & 0.5680 & 0.5680 & 0.5637 & 0.5635 & 0.00005 \\
+\texttt{vgg19\_bn} & 268 & 0.6130 & 0.6130 & 0.6161 & 0.6160 & 0.00005 \\
+\texttt{bagnet9} & 9 & 0.0518 & 0.0517 & 0.7196 & 0.7194 & 0.00007 \\
+\texttt{resnet152} & 1451 & 0.6379 & 0.6378 & 0.5180 & 0.5179 & 0.00009 \\
+\texttt{vgg16\_bn} & 212 & 0.5535 & 0.5534 & 0.6673 & 0.6672 & 0.00009 \\
+\texttt{alexnet} & 167 & 0.3619 & 0.3617 & 0.5648 & 0.5648 & 0.00018 \\
+\texttt{bagnet17} & 17 & 0.0988 & 0.0995 & 0.8033 & 0.8017 & 0.00067 \\
+\texttt{bagnet33} & 33 & 0.2438 & 0.2386 & 0.8026 & 0.8008 & 0.00516 \\
+\texttt{inception\_v3} & 1311 & 0.6762 & 0.6944 & 0.4880 & 0.5233 & 0.01821 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Le premier résultat sur données réelles}
+
+En attendant le fichier \texttt{erf.csv} du volet B, on peut utiliser le champ
+réceptif \emph{publié} par Kim comme provisoire. Sur les 14 modèles~:
+
+\begin{center}
+\small
+\begin{tabular}{llrrrcl}
+\toprule
+Modèle & famille & Shape-Sens & Texture-Sens & $d_{sens}$ & IC 95\% (niveau classe) & statut \\
+\midrule
+\texttt{inception\_v3} & inception & 0.676 & 0.488 & +0.188 & $[-0.011\,;\,+0.374]$ & non concluant \\
+\texttt{resnet101} & resnet & 0.659 & 0.530 & +0.129 & $[-0.065\,;\,+0.323]$ & non concluant \\
+\texttt{resnet152} & resnet & 0.638 & 0.518 & +0.120 & $[-0.084\,;\,+0.308]$ & non concluant \\
+\texttt{resnet18} & resnet & 0.574 & 0.567 & +0.007 & $[-0.182\,;\,+0.173]$ & non concluant \\
+\texttt{resnet34} & resnet & 0.568 & 0.564 & +0.004 & $[-0.188\,;\,+0.195]$ & non concluant \\
+\texttt{vgg19\_bn} & vgg & 0.613 & 0.616 & -0.003 & $[-0.168\,;\,+0.151]$ & non concluant \\
+\texttt{resnet50} & resnet & 0.563 & 0.568 & -0.005 & $[-0.208\,;\,+0.170]$ & non concluant \\
+\texttt{vgg16\_bn} & vgg & 0.553 & 0.667 & -0.114 & $[-0.260\,;\,+0.049]$ & non concluant \\
+\texttt{vgg16} & vgg & 0.478 & 0.634 & -0.156 & $[-0.334\,;\,+0.008]$ & non concluant \\
+\texttt{alexnet} & alexnet & 0.362 & 0.565 & -0.203 & $[-0.370\,;\,-0.028]$ & significatif \\
+\texttt{vgg11\_bn} & vgg & 0.452 & 0.736 & -0.283 & $[-0.447\,;\,-0.121]$ & significatif \\
+\texttt{bagnet33} & bagnet & 0.244 & 0.803 & -0.559 & $[-0.702\,;\,-0.402]$ & significatif \\
+\texttt{bagnet9} & bagnet & 0.052 & 0.720 & -0.668 & $[-0.795\,;\,-0.526]$ & significatif \\
+\texttt{bagnet17} & bagnet & 0.099 & 0.803 & -0.704 & $[-0.803\,;\,-0.583]$ & significatif \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{resultat}{Ce que cela donne pour l'instant}{
+$\rho(\text{RF publié}, d_{sens}) = $ 0.972, leave-one-family-out minimal
+$=$ 0.939 (pire famille~: \texttt{vgg}), 13 niveaux distincts
+du prédicteur $\Rightarrow$ branche \textbf{T1} : \emph{« Le RF effectif predit-il la sensibilite forme/texture ? »}.
+}
+\end{resultat}
+
+\subsection{Deux anomalies, à trancher en équipe}
+
+\begin{enumerate}
+\item \textbf{\texttt{inception\_v3} ne reproduit pas} ($0{,}676$ contre $0{,}694$
+publié). C'est le seul modèle du lot dont le checkpoint est en \textbf{299\,px}
+avec une normalisation \textbf{moyenne = écart-type = 0{,}5} (et non la moyenne
+ImageNet). Forcer 224\,px change son pré-traitement. Décision à prendre~: le
+garder en documentant l'écart, ou l'écarter.
+\item \textbf{\texttt{vgg16} (sans batch-norm) n'existe pas dans la Table C} :
+c'est \texttt{vgg16\_bn} qui y figure, avec le même champ réceptif (212\,px).
+Les deux sont donc évaluables, mais seul \texttt{vgg16\_bn} est comparable au
+papier.
+\end{enumerate}
+
+\section{Les limites que nous assumons}
+
+\begin{enumerate}
+\item \textbf{La métrique mesure une sensibilité à des indices isolés, pas une
+dépendance causale sur images naturelles.} Les contours blancs sur fond noir et
+les mosaïques de patchs sont hors distribution. La réponse à la question du
+projet sera donc \emph{conditionnelle à cette métrique}, et il faut l'écrire.
+\item \textbf{La recette d'entraînement} déplace la préférence à architecture
+fixée. `family` sert de bloc de bootstrap, `recipe` de covariable, et les
+comparaisons directes se font entre modèles d'une même recette.
+\item \textbf{Dix classes par côté} : c'est la raison d'être du bootstrap au
+niveau classe, et la raison pour laquelle on ne conclut jamais sur la
+préférence seule.
+\item \textbf{Le champ réceptif mesuré peut saturer aussi.} Si c'est le cas,
+le résultat est une non-testabilité — et il faut l'assumer comme tel plutôt
+que de forcer une corrélation.
+\item \textbf{Le benchmark amont n'a aucune licence et n'a jamais été répliqué
+indépendamment.} Tout chiffre doit donc être \emph{recalculé}, jamais cité.
+\end{enumerate}
+
+\section{Les jalons}
+
+\begin{center}
+\begin{tabular}{p{2.2cm}p{4.6cm}p{8.6cm}}
+\toprule
+\textbf{Qui} & \textbf{Quoi} & \textbf{Pourquoi} \\
+\midrule
+Volet B (P2) & ajouter \texttt{erf\_mass\_gt56} et \texttt{erf\_sigma\_px} à
+\texttt{erf.csv} & sans cela, le prédicteur sature à 224\,px sur tous les CNN
+modernes et H1 devient impossible à tester \\
+Volet A/B & figer \texttt{results/erf\_images.csv} (100 images identiques pour
+tous les modèles) & l'ERF dépend de l'entrée~; sans entrée commune, les
+$r_{50}$ ne sont pas comparables \\
+Volet C & passer le notebook en \texttt{DATA\_SOURCE = "real"} quand
+\texttt{erf.csv} arrive & on obtient les 3 figures, la table de décision et le
+titre du rapport \\
+Volet C & écrire le texte du rapport à partir de la table de décision & le
+titre est une sortie mécanique, pas un choix \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\appendix
+\newpage
+
+\section{Les formules}
+
+\subsection{Sensibilités}
+\begin{align*}
+  \mathrm{Shape\text{-}Sens}(m) &= \frac{1}{N_s}\sum_{i\in\text{shape}}\frac{1}{\mathrm{rank}_i},
+  &\mathrm{Texture\text{-}Sens}(m) &= \frac{1}{N_t}\sum_{i\in\text{texture}}\frac{1}{\mathrm{rank}_i},\\
+  d_{sens}(m) &= \mathrm{Shape\text{-}Sens}(m)-\mathrm{Texture\text{-}Sens}(m),
+  &\mathrm{pref\_sens}(m) &= \frac{\mathrm{Shape\text{-}Sens}}{\mathrm{Shape\text{-}Sens}+\mathrm{Texture\text{-}Sens}},
+\end{align*}
+
+\subsection{Intervalles de confiance}
+Pour $B=1000$ réplicats, on rééchantillonne soit les images dans chaque classe
+(niveau \texttt{image}), soit les 10 classes par côté (niveau \texttt{class}).
+Pour chaque réplicat $b$ on recalcule $d_{sens}^{(b)}$, puis l'intervalle est
+$\left[q_{2{,}5\%}(d^{(b)}),\ q_{97{,}5\%}(d^{(b)})\right]$ (méthode des
+percentiles, sans correction de biais).
+
+\subsection{Corrélations}
+\begin{itemize}
+\item Spearman : corrélation de Pearson entre les rangs de $x$ et $y$. On la
+préfère à Pearson car on a $\sim14$ points, des relations non linéaires, et des
+valeurs extrêmes (les BagNet).
+\item Spearman partiel (contrôle du top-1) : on passe $x$ et $y$ en rangs, on
+régresse chacun sur $z$ (le top-1), on garde les résidus, et on calcule le
+Pearson sur ces résidus.
+\item Leave-one-family-out : on recalcule $\rho$ en excluant chaque famille à
+tour de rôle~; on retient le minimum et la famille fautive. C'est le test qui
+distingue « relation générale » de « relation portée par trois points ».
+\end{itemize}
+
+\subsection{Champ réceptif effectif}
+Pour une image $x$ et une position centrale de la dernière carte de
+caractéristiques $c$ : on calcule $G = \left|\sum_{\text{canaux}} \frac{\partial c}{\partial x}\right|$,
+on pose $G = 0$ hors d'un carré de $\pm56$\,px pour obtenir
+$\texttt{erf\_mass\_gt56}$, et on agrège sur 100 images. Les rayons $r_{50}$
+et $r_{90}$ contiennent 50\,\% et 90\,\% de la masse de $G$.
+
+\section{Le contrat des fichiers}
+
+Le fichier \texttt{results/schema.md} fait foi. En résumé~:
+\begin{center}
+\small
+\begin{tabular}{p{3cm}p{12.2cm}}
+\toprule
+\textbf{Colonne} & \textbf{Règle} \\
+\midrule
+\texttt{model} & la clé du registre \texttt{src/models\_list.py}, identique dans les trois fichiers \\
+\texttt{cue} & \texttt{shape} ou \texttt{texture} \\
+\texttt{cls} & un des 20 noms de classe \\
+\texttt{grid} & $4$, $8$, $16$, $32$ ; \textbf{vide} pour \texttt{shape} \\
+\texttt{file} & nom du fichier seul ; le grid se lit dans le nom \\
+\texttt{rank} & entier de 1 à 1000 ; le \emph{meilleur} des WNID multiples ; 1 = mieux classé \\
+\texttt{erf\_r50/r90\_px} & en px de l'entrée 224 ; $0 < r_{50} \le r_{90} \le 224$ \\
+\texttt{top1} & fraction dans $[0,1]$ \\
+\texttt{top1\_source} & la source exacte (fichier + ligne, page HF, README) \\
+\texttt{family} & lignée d'architecture, figée à \#0, sert de bloc de bootstrap \\
+\texttt{recipe} & covariable distincte \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Les commandes}
+
+\begin{center}
+\small
+\begin{tabular}{p{6.6cm}p{8.6cm}}
+\toprule
+\textbf{Commande} & \textbf{Effet} \\
+\midrule
+\cmd{.venv/bin/python src/meta.py} & regénère \texttt{results/meta.csv} \\
+\cmd{.venv/bin/python src/make\_fake.py} & génère les six jeux factices dans \texttt{results/fake/} \\
+\cmd{.venv/bin/python src/make\_fake.py --gold} & régénère le test doré \texttt{results/expected\_fake.json} \\
+\cmd{.venv/bin/python src/validate\_contracts.py results/} & vérifie les contrats \\
+\cmd{.venv/bin/python -m pytest tests/ -q} & lance les tests \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Glossaire}
+
+\begin{description}[style=nextline, leftmargin=0pt]
+\item[cue] indice perceptif : la forme ou la texture.
+\item[cue-conflict] protocole de Geirhos et al.\ (2019) : une image trompeuse, forme d'une classe et texture d'une autre.
+\item[REFINED-BIAS] benchmark de Kim et al.\ (2026) : deux jeux séparés (contours / mosaïques), métrique de rang.
+\item[Shape-Sens / Texture-Sens] sensibilités moyennes du modèle aux deux cues.
+\item[MRR] reciprocal rank : moyenne de $1/\mathrm{rank}$.
+\item[RF / ERF] champ réceptif théorique / effectif.
+\item[profondeur] nombre de pixels dont dépend une unité.
+\item[family] lignée d'architecture, bloc de bootstrap.
+\item[recette] protocole d'entraînement (époques, augmentations, optimiseur).
+\item[leave-one-family-out] recalcul de $\rho$ en excluant une famille.
+\end{description}
+
+\section{Les questions \og à comprendre \fg{} de l'issue \#8}
+
+C'est la liste à pouvoir restituer à la revue croisée.
+
+\begin{enumerate}
+\item \textbf{Pourquoi $1/\mathrm{rank}$ et pas top-1 ?} Parce qu'une image
+classée en 2\textsuperscript{e} place vaut $0{,}5$ au lieu de $0$ : le top-1
+jette l'information. Et parce que c'est la métrique de REFINED-BIAS, sans quoi
+aucune comparaison avec le papier n'est possible.
+\item \textbf{Pourquoi deux niveaux de bootstrap ?} Le niveau \texttt{image}
+mesure le bruit d'échantillonnage des images~; le niveau \texttt{class}
+mesure la dépendance aux 10 classes par côté, qui est le niveau honnête ici.
+\item \textbf{Pourquoi Spearman et pas Pearson ?} Parce qu'on a $\sim14$ points,
+des relations pas forcément linéaires, et des valeurs extrêmes (les BagNet,
+qui concentrent à la fois le plus petit RF et les sensibilités les plus
+extrême).
+\item \textbf{Pourquoi $d_{sens}$ et pas le ratio ?} Parce qu'une différence
+porte un intervalle de confiance et qu'un ratio non. Un intervalle, c'est ce
+qui permet d'écrire « confirmée / rejetée / non concluant ».
+\item \textbf{Pourquoi le leave-one-family-out ?} Pour distinguer une relation
+générale d'une relation portée par une seule famille~: c'est le test qui
+empêche de conclure « le RF explique le biais » à partir de trois points.
+\item \textbf{Pourquoi les règles sont-elles écrites avant ?} Pour qu'on ne
+puisse pas dire « j'ai ajusté le seuil après voir les données ». Le test doré
+(\texttt{expected\_fake.json}) verrouille les verdicts sur les jeux factices.
+\item \textbf{Pourquoi \texttt{family} est-elle figée à \#0 ?} Parce qu'elle
+est une entrée de l'analyse (bloc de bootstrap, leave-one-family-out, seuil
+d'exclusion), pas une étiquette cosmétique~: la recalculer après coup
+changerait les résultats.
+\item \textbf{Pourquoi \texttt{top1} est-il une covariable ?} Parce qu'un
+modèle plus précis peut être plus sensible sans que le champ réceptif y soit
+pour quelque chose~: sans contrôle, on confondrait architecture et qualité
+d'entraînement.
+\end{enumerate}
+
+\section{Les références}
+
+\begin{itemize}
+\item Geirhos, Rubisch, Michaelis, Bethge, Wichmann. \emph{ImageNet-trained CNNs
+are biased towards texture~; increasing shape bias improves accuracy and
+robustness.} ICLR 2019. arXiv:1811.12231.
+\item Kim, Lee, Park, Han, Yoo. \emph{On the Reliability of Cue Conflict and
+Beyond.} 2026. arXiv:2603.10834. \texttt{github.com/PumjunKim/REFINED-BIAS}
+\item Burgert, Stoll, Rota, Demir. \emph{ImageNet-trained CNNs are not biased
+towards texture~: Revisiting feature reliance through controlled suppression.}
+arXiv:2509.20234.
+\item Hermann, Chen, Kornblith. \emph{The Origins and Prevalence of Texture
+Bias in CNNs.} NeurIPS 2020. arXiv:1911.09071.
+\item Luo, Li, Szymanski, Hu. \emph{Understanding the Effective Receptive Field
+in Deep Convolutional Neural Networks.} NeurIPS 2016.
+\item Liu et al. \emph{A ConvNet for the 2020s (ConvNeXt).} CVPR 2022.
+arXiv:2201.03545.
+\item Ding et al. \emph{Scaling Up Your Kernels to 31$\times$31 (RepLKNet).}
+CVPR 2022. \item Ding et al. \emph{UniRepLKNet.} CVPR 2024.
+\item Gavrikov et al. \emph{Are Vision Language Models Texture or Shape Biased
+and Can We Steer Them?} arXiv:2403.09193.
+\end{itemize}
+
+\end{document}
