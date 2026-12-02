@@ -1,0 +1,5 @@
+model,params_M,max_kernel,depthwise,top1,top1_source,note
+bagnet9,15.689,3,0,0.4636,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; poids bitbucket ; RF borne 9 px ; noyaux 1x1 et 3x3
+bagnet17,16.213,3,0,0.5865,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; poids bitbucket ; RF borne 17 px
+bagnet33,18.310,3,0,0.6421,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; poids bitbucket ; RF borne 33 px
+alexnet,61.101,11,0,0.5655,torchvision model zoo AlexNet_Weights.IMAGENET1K_V1 (56.55 %),poids download.pytorch.org/models/alexnet-owt-7be5be79.pth ; 11x11 au premier étage ; absent de timm
