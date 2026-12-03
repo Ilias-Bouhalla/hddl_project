@@ -28,10 +28,10 @@ from utils import load_dataset, set_class_mappings
 
 try:
     from src.model_interface import get_model
-    from src.models_list import PAPER_CNN_MODELS
+    from src.models_list import ALL_CNN_MODELS
 except ImportError:
     from model_interface import get_model
-    from models_list import PAPER_CNN_MODELS
+    from models_list import ALL_CNN_MODELS
 
 
 def existing_pairs(csv_path: Path) -> set[tuple[str, str]]:
@@ -119,10 +119,7 @@ def evaluate_model(
 
 
 def main() -> None:
-    models = list(PAPER_CNN_MODELS.keys())
-    models.append("replknet31b")
-    models.append("unireplknet_t")
-    for model_name in models:
+    for model_name in ALL_CNN_MODELS:
         evaluate_model(model_name)
 
 

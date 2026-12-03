@@ -63,6 +63,10 @@ On va tester plusieurs hypothèses (en fonction de notre temps) :
 
 *(Les étapes 3 et 4 sont interchangeables en fonction du temps.)*
 
+
+![alt text](doc/illustration/schema_pensee.png)
+
+
 ### I. Sur des CNN entraînés sur ImageNet-1k, la taille du RF effectif est corrélée positivement à `Shape-Sens` et négativement à `Texture-Sens`, y compris pour les CNN modernes
 
 Définir les CNN modernes, réutiliser le cadre expérimental de `REFINED-BIAS` et constater la corrélation entre le RF et le biais de texture.
@@ -70,6 +74,8 @@ Définir les CNN modernes, réutiliser le cadre expérimental de `REFINED-BIAS` 
 #### 1. Évaluation forme / texture (MRR)
 
 Avec `src/evaluation_pipeline.py`, chaque modèle est évalué en `224×224` (avec sa propre normalisation encapsulée dans `NormalizedModel`) sur les 3 000 images `shape` et les 3 000 images `texture` de `REFINED-BIAS`. Plutôt que le top-1, on relève le rang du vrai label parmi les 1 000 classes ImageNet-1k (`results/ranks.csv`) et on calcule la moyenne de $1/\text{rang}$ (MRR). Sur `ResNet-50`, on retrouve exactement les scores du papier (`0.5630` en forme, `0.5684` en texture).
+
+![Protocole visuel REFINED-BIAS](doc/illustration/refined_bias_visual.png)
 
 ![Scores MRR et corrélation RF](doc/illustration/ranks/02_mrr_by_model_and_rf.png)
 
@@ -102,18 +108,18 @@ En comparaison, sur des CNN plus profonds ou à grands noyaux, l'ERF s'étale su
 
 Avec `src/testHypothese/rf_vs_depth_params.py`, on teste si la corrélation observée vient bien du champ réceptif et non simplement de la profondeur ou du nombre de paramètres :
 
-* **Sur les 14 CNN à recette `tv1` homogène** :
-  * La profondeur seule ($\rho = +0.209$, $p = 0.47$) et le nombre de paramètres seul ($\rho = +0.253$, $p = 0.38$) ne sont **pas** significativement corrélés à `Shape-Sens`.
+* **Sur les 16 CNN à recette `tv1`/classique homogène** :
+  * La profondeur seule ($\rho = +0.307$, $p = 0.25$) et le nombre de paramètres seul ($\rho = +0.259$, $p = 0.33$) ne sont **pas** significativement corrélés à `Shape-Sens`.
   * En **corrélation partielle de Spearman** (après retrait statistique de la profondeur et des paramètres) :
-    * `RF théorique` : **Shape $\rho = +0.947$** ($p = 2.9\times 10^{-6}$), **Texture $\rho = -0.901$** ($p = 6.3\times 10^{-5}$).
-    * `ERF r50` : **Shape $\rho = +0.907$** ($p = 4.7\times 10^{-5}$), **Texture $\rho = -0.868$** ($p = 2.5\times 10^{-4}$).
-    * `ERF r90` : **Shape $\rho = +0.853$** ($p = 4.1\times 10^{-4}$), **Texture $\rho = -0.828$** ($p = 8.8\times 10^{-4}$).
-    * À l'inverse, `profondeur | ERF, params` n'est pas significative ($\rho = +0.475$, $p = 0.12$).
+    * `RF théorique` ($n = 14$) : **Shape $\rho = +0.947$** ($p = 2.9\times 10^{-6}$), **Texture $\rho = -0.901$** ($p = 6.3\times 10^{-5}$).
+    * `ERF r50` ($n = 16$) : **Shape $\rho = +0.864$** ($p = 6.9\times 10^{-5}$), **Texture $\rho = -0.840$** ($p = 1.7\times 10^{-4}$).
+    * `ERF r90` ($n = 16$) : **Shape $\rho = +0.768$** ($p = 1.4\times 10^{-3}$), **Texture $\rho = -0.746$** ($p = 2.2\times 10^{-3}$).
+    * À l'inverse, `profondeur | ERF, params` n'est pas significative ($\rho = +0.466$, $p = 0.093$).
 * **À paramètres équivalents** :
-  * *~12–28 M* : `bagnet9` (15.7 M, `r90=3.7`) `Shape=0.052` vs `resnet50` (25.6 M, `r90=98.8`) `Shape=0.563` vs `inception_v3` (27.2 M, `r90=97.6`) `Shape=0.676`.
+  * *~12–28 M* : `bagnet9` (15.7 M, `r90=3.7`) `Shape=0.052` vs `resnet50` (25.6 M, `r90=98.8`) `Shape=0.563` vs `legacy_xception` (22.9 M, `r90=101.1`) `Shape=0.579` vs `inception_v3` (27.2 M, `r90=97.6`) `Shape=0.676`.
   * *~60 M* : `alexnet` (61.1 M, `r90=64.0`) `Shape=0.362` vs `resnet152` (60.2 M, `r90=101.3`) `Shape=0.638`.
   * *~133–144 M (VGG)* : `vgg11_bn` (`r90=50.2`) `Shape=0.452` → `vgg19_bn` (`r90=73.2`) `Shape=0.613`.
-* **Grands noyaux (`RepLKNet-31B`, `UniRepLKNet-T`)** : ils atteignent les plus hauts `Shape-Sens` (`0.844` et `0.878`), mais leur recette d'entraînement moderne diffère de `tv1` (des points de contrôle `tv2`/`a2` seront ajoutés pour isoler proprement l'effet des grands noyaux).
+* **Grands noyaux (`ConvNeXt-T`, `RepLKNet-31B`, `UniRepLKNet-T`)** : ils atteignent les plus hauts `Shape-Sens` (`0.844` à `0.878`), avec un effet combiné de la recette moderne et des grands noyaux (isolé ci-dessous en section 5 avec `resnet50.a1_in1k`).
 
 ![Corrélations brutes vs partielles](results/figures/hypotheses/h1_h2_partial_correlations.png)
 
@@ -133,20 +139,58 @@ Avec `src/testHypothese/rf_vs_depth_params.py`, on teste si la corrélation obse
 
 #### 5. Impact de la recette d'entraînement & différence de corrélation RF vs ERF
 
-En ajoutant deux modèles à recette moderne (`resnet50.a1_in1k` et `convnext_tiny.fb_in1k`, soit **18 modèles** au total : 14 `tv1` + 4 `modern`), on sépare clairement l'effet de la **recette** de celui du **champ réceptif** :
+##### Les différents types de recettes d'entraînement comparés
 
-* **Corrélation à la recette (`tv1` vs `modern`, $n = 18$)** :
-  * Sur `Shape-Sens` : moyenne `tv1 = 0.4665` vs `modern = 0.8405` (**Pearson $r = +0.667$, $p = 2.5\times 10^{-3}$** ; **Spearman $\rho = +0.721$, $p = 7.3\times 10^{-4}$** ; Mann-Whitney $p = 6.5\times 10^{-4}$).
+* **`tv1` (`TorchVision V1`, `IMAGENET1K_V1`)** : recette historique standard de `torchvision` utilisée pour les 14 CNN classiques (`BagNet`, `AlexNet`, `VGG`, `ResNet`, `Inception-v3`). Entraînement court (**90 époques** en **SGD** + momentum, décroissance par paliers du *learning rate*), loss **Cross-Entropy** standard, et augmentations minimales (`RandomResizedCrop` + flip horizontal uniquement — aucun Mixup, CutMix, RandAugment ni Label Smoothing).
+* **`A1` (`timm` *ResNet Strikes Back*, Wightman et al., 2021 — ex. `resnet50.a1_in1k`)** : recette moderne de référence pour ré-entraîner des ResNet classiques sur ImageNet-1K : **600 époques**, optimiseur **LAMB** + *cosine decay*, loss **Binary Cross-Entropy (BCE)**, augmentations fortes (**RandAugment**, **Mixup**, **CutMix**, *Repeated Augmentation*) et **Stochastic Depth** (DropPath). *(Note : `tv2` / `IMAGENET1K_V2` est l'équivalent modernisé de `torchvision` inspiré de `A1`/`A2`, avec ~600 époques, Mixup/CutMix, TrivialAugment, Random Erasing et EMA.)*
+* **Recettes modernes « 2020s » (`ConvNeXt-T`, `RepLKNet-31B`, `UniRepLKNet-T`)** : proches de `A1` / DeiT : **300 époques**, optimiseur **AdamW** + *cosine schedule*, **Mixup + CutMix + RandAugment + Random Erasing**, **Label Smoothing**, **Stochastic Depth** et **EMA** (*Exponential Moving Average*).
+
+##### Résultats : recette vs champ réceptif
+
+Sur nos **21 modèles** centralisés dans `src/models_list.py` (16 `tv1`/classiques + 5 `modern`, récapitulatif complet dans [`results/models_summary.md`](results/models_summary.md) et [`results/models_summary.csv`](results/models_summary.csv)), on sépare clairement l'effet de la **recette** de celui du **champ réceptif** :
+
+* **Corrélation à la recette (`tv1` vs `modern`, $n = 21$)** :
+  * Sur `Shape-Sens` : moyenne `tv1 = 0.4757` vs `modern = 0.8029` (**Pearson $r = +0.641$, $p = 1.7\times 10^{-3}$** ; **Spearman $\rho = +0.702$, $p = 3.9\times 10^{-4}$** ; Mann-Whitney $p = 3.9\times 10^{-4}$).
   * À **architecture identique (`ResNet-50`)**, passer de `tv1` à `A1` fait bondir `Shape-Sens` de `0.5630 → 0.7846` (**+22.2 pts**) et `Texture-Sens` de `0.5684 → 0.6869` (**+11.9 pts**) *sans* augmenter l'ERF (`r90` : `98.8 → 95.0 px`).
-  * **Les deux effets s'additionnent** : même en contrôlant la recette, la profondeur et les paramètres, l'ERF reste fortement corrélé (`ERF r50` partiel : **Shape $\rho = +0.862$, $p = 3.6\times 10^{-5}$** ; **Texture $\rho = -0.807$, $p = 2.8\times 10^{-4}$**). Et à recette moderne comparable, les grands noyaux (`ConvNeXt-T = 0.856`, `RepLKNet-31B = 0.844`, `UniRepLKNet-T = 0.878`) dépassent encore `ResNet-50 A1` (`0.785`) de **+5.9 à +9.3 pts**.
+  * **Les deux effets s'additionnent** : même en contrôlant la recette, la profondeur et les paramètres sur les 21 modèles, l'ERF reste fortement corrélé (`ERF r50` partiel : **Shape $\rho = +0.814$, $p = 3.9\times 10^{-5}$** ; **Texture $\rho = -0.772$, $p = 1.7\times 10^{-4}$**). Et à recette moderne comparable, les grands noyaux (`ConvNeXt-T = 0.856`, `RepLKNet-31B = 0.844`, `UniRepLKNet-T = 0.878`) dépassent encore `ResNet-50 A1` (`0.785`) de **+5.9 à +9.3 pts**.
 * **Pourquoi la corrélation diffère entre RF théorique et ERF ?**
-  * Sur `tv1` ($n = 14$), le RF théorique affiche $\rho = +0.950$ (Shape) / $-0.902$ (Texture), contre $\rho = +0.824$ / $-0.846$ pour `ERF r50` (partiel : `+0.907` / `-0.868`) et $+0.807$ / $-0.824$ pour `ERF r90` (partiel : `+0.853` / `-0.828`).
+  * Sur `tv1`, le RF théorique ($n = 14$) affiche $\rho = +0.950$ (Shape) / $-0.902$ (Texture), contre $\rho = +0.744$ / $-0.803$ pour `ERF r50` ($n = 16$, partiel : `+0.864` / `-0.840`) et $+0.674$ / $-0.729$ pour `ERF r90` ($n = 16$, partiel : `+0.768` / `-0.746`).
   * Trois raisons expliquent cet écart :
     1. **Saturation de `ERF r90` à `224×224`** : au-delà de `ResNet-18`, tous les grands CNN plafonnent autour de `95–103 px` (presque tout le cadre), ce qui écrase leur classement — `ERF r50` sature moins vite et corrèle donc mieux que `r90`.
     2. **Structure des blocs (*BasicBlock* vs *Bottleneck*)** : `ResNet-18/34` ont un ERF plus étalé (`r50 ≈ 65–67 px`) que `ResNet-101/152` (`r50 ≈ 59–61 px`), alors que leur RF théorique est 2 à 3 fois plus petit.
     3. **Généralité de l'ERF** : contrairement au RF théorique (purement géométrique et insensible aux poids appris), l'ERF est mesurable sur n'importe quelle architecture moderne (`ConvNeXt`, `RepLKNet`, `UniRepLKNet`) et montre que la recette `A1` améliore `Shape-Sens` sans agrandir l'ERF.
 
 ![Effet de la recette et comparaison RF vs ERF](results/figures/hypotheses/h3_recipe_and_rf_vs_erf.png)
+
+#### 6. Modèles, types de convolutions et impact sur `Shape-Sens` vs `Texture-Sens` (H4)
+
+##### Types de convolutions utilisés par les 21 modèles évalués
+
+Tous les modèles sont centralisés dans `src/models_list.py` (`ALL_CNN_MODELS`), chargés via `src/model_interface.py` dans `NormalizedModel`, et résumés avec leurs poids et métriques dans [`results/models_summary.md`](results/models_summary.md) ([CSV](results/models_summary.csv)).
+
+| Type de convolution | Modèles ($n = 21$) | Mécanisme spatial |
+| :--- | :--- | :--- |
+| **Pointwise `1×1` bornée** | `bagnet9`, `bagnet17`, `bagnet33` ($n=3$) | Architecture ResNet-50 dont la plupart des `3×3` sont remplacées par des **`1×1`** (sans padding) pour borner strictement le RF à 9, 17 ou 33 px. |
+| **Dense standard (`Conv2d`)** | `alexnet`, `vgg11_bn/16/16_bn/19_bn`, `resnet18/34/50/101/152`, `resnet50.a1_in1k` ($n=11$) | Convolutions denses classiques (`3×3`, plus `11×11`/`5×5` sur AlexNet) couplant espace et canaux ; *BasicBlock* (`3×3 → 3×3`) ou *Bottleneck* (`1×1 → 3×3 → 1×1`) sur ResNet. |
+| ***Depthwise Separable* petits noyaux (`3×3`)** | `mobilenet_v2` (`tv1`), `legacy_xception` (`tv1`), `mobilenetv3_large_100.ra_in1k` (`modern`) ($n=3$) | Convolution ***depthwise*** (`groups = C`, un filtre spatial `3×3` ou `5×5` par canal) suivie d'une projection ***pointwise*** `1×1` ; blocs *inverted residual* (MobileNetV2/V3) ou séparables purs (Xception). |
+| **Factorisée asymétrique & multi-échelle** | `inception_v3` ($n=1$) | Branches parallèles multi-tailles combinant des convolutions **séparables spatialement** asymétriques (`1×7` suivie de `7×1`, `1×3` suivie de `3×1`). |
+| ***Depthwise Separable* à grands noyaux** | `convnext_tiny.fb_in1k` (`7×7`), `replknet31b` (`31×31`) ($n=2$) | Convolution ***depthwise*** à grand noyau suivie de projections ***pointwise*** `1×1` (MLP). `RepLKNet-31B` utilise une reparamétrisation structurelle (`31×31` + `5×5` fusionnées à l'inférence). |
+| ***Depthwise* reparamétrée multi-dilatée** | `unireplknet_t` (`13×13` + branches dilatées) ($n=1$) | *Dilated Reparam Block* : grand noyau *depthwise* `13×13` fusionné à l'inférence avec plusieurs petites branches *depthwise* **dilatées** (dilatations `1, 2, 3`) + bloc *Squeeze-and-Excitation* (SE). |
+| **Convolutions déformables (*DCN*)** | *Non disponibles en natif dans `timm`/`torchvision`* (ex. `InternImage` / DCNv3 nécessite des kernels CUDA custom) | Décalages (*offsets*) spatiaux appris par pixel pour adapter dynamiquement la grille du noyau à la géométrie de l'objet. |
+
+##### Test de l'hypothèse 4 (impact du type de convolution)
+
+Testé dans `src/testHypothese/rf_vs_depth_params.py` (`test_h4_conv_type`, $n = 21$) :
+
+* **Moyennes par catégorie** : `pointwise_1x1` (`Shape = 0.132`, `Texture = 0.775`) < `standard_dense` (`0.568` / `0.605`) ≈ **`depthwise_3x3` (`0.578` / `0.594`)** < `factorized_asym` (`0.676` / `0.488`) < `depthwise_lk` (`0.859` / `0.688`).
+* **Le *depthwise* `3×3` seul ne suffit pas** :
+  * **En `tv1` (~23–26 M, `r90` ~99–101 px)** : `legacy_xception` (*depthwise* `3×3`, `Shape = 0.579`) est **quasi identique** à `ResNet-50` (dense `3×3`, `Shape = 0.563`, soit seulement `+1.6 pts`), et `mobilenet_v2` (`0.501`) reste même en dessous. En revanche, `Inception-v3` (factorisée `1×7`/`7×1`) gagne **+11.3 pts** en forme (`0.676`) et perd **-8.0 pts** en texture (`0.488`).
+  * **En `modern` (`r90` ~95–103 px)** : `mobilenetv3_large_100.ra_in1k` (*depthwise* `3×3/5×5`, `Shape = 0.653`) reste nettement sous `ResNet-50 A1` (dense `3×3`, `0.785`), alors que les *depthwise* à **grands noyaux** (`ConvNeXt-T = 0.856`, `RepLKNet-31B = 0.844`, `UniRepLKNet-T = 0.878`) dépassent `ResNet-50 A1` de **+5.9 à +9.3 pts**.
+* **Corrélation partielle (`n = 21`, contrôle `is_modern`, `erf_r90`, `depth`, `params_M`)** :
+  * `is_depthwise` n'a **pas** d'effet propre significatif (`Shape` $\rho = -0.316, p = 0.22$ ; `Texture` $\rho = +0.263, p = 0.31$).
+  * **Conclusion H4** : séparer les canaux (*depthwise separable* `3×3`) ne modifie pas en soi le biais forme/texture. Ce qui booste réellement `Shape-Sens`, c'est **l'élargissement spatial des noyaux** (grands noyaux `7×7`–`31×31` ou factorisés `1×7`/`7×1`, et branches dilatées sur `UniRepLKNet-T`) combiné à un **ERF large** et une **recette moderne**.
+
+![Impact du type de convolution](results/figures/hypotheses/h4_conv_type_impact.png)
 
 
 ### II
@@ -169,7 +213,8 @@ WIP
 * **`Shape-Sens`** : sensibilité à la forme mesurée par `REFINED-BIAS` sur des images réduites aux contours de l'objet.
 * **`Texture-Sens`** : sensibilité à la texture mesurée par `REFINED-BIAS` sur des mosaïques de patchs où la structure globale est détruite.
 * **`Receptive Field`** : région spatiale d'une image source qui influence l'activation d'un neurone. Le RF théorique est calculé comme suit : $r_l = r_{l-1}+(k_l -1)\cdot \prod^{l-1}_{i=1}s_i$ où $r_l$ est la taille du RF au niveau $l$, $k_l$ est la taille du *kernel* au niveau $l$, et $s_i$ est le *stride* au niveau $i$.
-* **`tv1` (recette torchvision V1)** : recette d'entraînement historique de `torchvision` (`IMAGENET1K_V1`) : 90 époques en SGD avec uniquement `RandomResizedCrop` et flip horizontal (sans MixUp, CutMix, RandAugment ni Label Smoothing). À opposer à `tv2` (`IMAGENET1K_V2`) ou aux recettes modernes utilisées pour `RepLKNet` / `UniRepLKNet`.
+* **`tv1` (recette TorchVision V1)** : recette d'entraînement historique de `torchvision` (`IMAGENET1K_V1`) : 90 époques en SGD, Cross-Entropy, avec uniquement `RandomResizedCrop` et flip horizontal (sans Mixup, CutMix, RandAugment ni Label Smoothing).
+* **`A1` (recette `timm` *ResNet Strikes Back*)** : recette moderne de Wightman et al. (2021) pour ImageNet-1K : 600 époques, optimiseur LAMB, loss BCE, RandAugment + Mixup + CutMix + Stochastic Depth. Utilisée par `resnet50.a1_in1k` comme témoin moderne face à `tv1`.
 * **`Test de corrélation de Pearson ($r$)`** : mesure la force d'une relation **linéaire** entre deux variables $X$ et $Y$, comprise entre $-1$ (anticorrélation parfaite) et $+1$ (corrélation parfaite), $0$ signifiant aucune relation linéaire : $r = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}}$. La $p$-value associée indique la probabilité d'observer un tel $r$ par hasard (significatif si $p < 0.05$). Lorsque la relation est monotone mais non linéaire (comme avec le RF qui varie sur plusieurs ordres de grandeur), on applique **Pearson sur les rangs**, ce qui correspond à la **corrélation de Spearman ($\rho$)** ; en corrélation **partielle**, on retire d'abord par régression linéaire l'effet des variables confondantes (ex. profondeur, paramètres) avant de calculer Pearson sur les résidus.
 
 

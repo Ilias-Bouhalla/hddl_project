@@ -1,14 +1,19 @@
-import argparse, csv, os, random, sys
+import argparse
+import csv
+import os
+import random
+import sys
 from pathlib import Path
 
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
 import matplotlib
+
 matplotlib.use("Agg")
-import matplotlib.patches as patches
 import matplotlib.pyplot as plt
-from matplotlib.colors import PowerNorm
 import numpy as np
 import torch
+from matplotlib import patches
+from matplotlib.colors import PowerNorm
 from torch.utils.data import ConcatDataset, DataLoader, Subset
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -19,16 +24,16 @@ if str(RB_DIR) not in sys.path:
 from utils import load_dataset
 
 try:
-    from src.model_interface import LARGE_KERNEL_MODELS, get_model
-    from src.models_list import PAPER_CNN_MODELS
+    from src.model_interface import get_model
+    from src.models_list import ALL_CNN_MODELS
 except ImportError:
-    from model_interface import LARGE_KERNEL_MODELS, get_model
-    from models_list import PAPER_CNN_MODELS
+    from model_interface import get_model
+    from models_list import ALL_CNN_MODELS
 
 IMAGES_LIST_PATH = ROOT_DIR / "results" / "erf_images.txt"
 ERF_CSV_PATH = ROOT_DIR / "results" / "erf.csv"
 FIG_DIR = ROOT_DIR / "results" / "figures"
-ALL_MODELS = list(PAPER_CNN_MODELS) + list(LARGE_KERNEL_MODELS)
+ALL_MODELS = list(ALL_CNN_MODELS)
 
 
 def build_erf_loader(list_path: Path = IMAGES_LIST_PATH, n_per_cue: int = 50, seed: int = 42, batch_size: int = 4) -> DataLoader:

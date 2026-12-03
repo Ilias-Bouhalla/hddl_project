@@ -17,3 +17,6 @@ replknet31b,60.33,103.11,100
 unireplknet_t,51.24,100.54,100
 resnet50.a1_in1k,55.69,95.03,100
 convnext_tiny.fb_in1k,59.97,103.07,100
+mobilenet_v2,64.26,103.56,100
+legacy_xception,66.34,101.06,100
+mobilenetv3_large_100.ra_in1k,56.91,102.60,100
