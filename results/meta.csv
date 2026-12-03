@@ -1,7 +1,7 @@
 model,family,recipe,max_kernel,depthwise,params_M,top1,top1_source,timm_name
-bagnet9,bagnet,official,3,0,15.689,0.4636,Kim et al. 2026 Tab. C (arXiv 2603.10834),
-bagnet17,bagnet,official,3,0,16.213,0.5865,Kim et al. 2026 Tab. C (arXiv 2603.10834),
-bagnet33,bagnet,official,3,0,18.31,0.6421,Kim et al. 2026 Tab. C (arXiv 2603.10834),
+bagnet9,bagnet,tv1,3,0,15.689,0.4636,Kim et al. 2026 Tab. C (arXiv 2603.10834),
+bagnet17,bagnet,tv1,3,0,16.213,0.5865,Kim et al. 2026 Tab. C (arXiv 2603.10834),
+bagnet33,bagnet,tv1,3,0,18.31,0.6421,Kim et al. 2026 Tab. C (arXiv 2603.10834),
 alexnet,alexnet,tv1,11,0,61.101,0.5655,torchvision model zoo AlexNet_Weights.IMAGENET1K_V1 (56.55 %),
 vgg11_bn,vgg,tv1,7,0,132.869,0.70374,timm results-imagenet.csv : vgg11_bn.tv_in1k @224px,vgg11_bn.tv_in1k
 vgg16,vgg,tv1,7,0,138.358,0.71594,timm results-imagenet.csv : vgg16.tv_in1k @224px,vgg16.tv_in1k
@@ -13,3 +13,10 @@ resnet50,resnet,tv1,7,0,25.557,0.76156,timm results-imagenet.csv : resnet50.tv_i
 resnet101,resnet,tv1,7,0,44.549,0.77404,timm results-imagenet.csv : resnet101.tv_in1k @224px,resnet101.tv_in1k
 resnet152,resnet,tv1,7,0,60.193,0.7833,timm results-imagenet.csv : resnet152.tv_in1k @224px,resnet152.tv_in1k
 inception_v3,inception,tv1,7,0,23.835,0.77472,timm results-imagenet.csv : inception_v3.tv_in1k @299px,inception_v3.tv_in1k
+mobilenet_v2,depthwise_3x3,tv1,3,1,3.505,0.71878,torchvision MobileNet_V2_Weights.IMAGENET1K_V1 (71.878 %),
+legacy_xception,depthwise_3x3,tv1,3,1,22.856,0.79058,timm results-imagenet.csv : legacy_xception.tf_in1k @299px,legacy_xception.tf_in1k
+mobilenetv3_large_100.ra_in1k,depthwise_3x3,modern,5,1,5.483,0.75784,timm results-imagenet.csv : mobilenetv3_large_100.ra_in1k @224px,mobilenetv3_large_100.ra_in1k
+resnet50.a1_in1k,resnet,modern,7,0,25.557,0.80382,timm results-imagenet.csv : resnet50.a1_in1k @224px,resnet50.a1_in1k
+convnext_tiny.fb_in1k,large_k,modern,7,1,28.589,0.82066,timm results-imagenet.csv : convnext_tiny.fb_in1k @224px,convnext_tiny.fb_in1k
+unireplknet_t,large_k,modern,13,1,31.69,0.8321,UniRepLKNet official README (unireplknet_t_in1k_224_acc83.21.pth),
+replknet31b,large_k,modern,31,1,79.86,0.835,RepLKNet official README (RepLKNet-31B_ImageNet-1K_224.pth),

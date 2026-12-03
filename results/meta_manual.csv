@@ -3,3 +3,6 @@ bagnet9,15.689,3,0,0.4636,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calcu
 bagnet17,16.213,3,0,0.5865,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; poids bitbucket ; RF borne 17 px
 bagnet33,18.310,3,0,0.6421,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; poids bitbucket ; RF borne 33 px
 alexnet,61.101,11,0,0.5655,torchvision model zoo AlexNet_Weights.IMAGENET1K_V1 (56.55 %),poids download.pytorch.org/models/alexnet-owt-7be5be79.pth ; 11x11 au premier étage ; absent de timm
+mobilenet_v2,3.505,3,1,0.71878,torchvision MobileNet_V2_Weights.IMAGENET1K_V1 (71.878 %),dw separable 3x3 ; absent de timm
+unireplknet_t,31.690,13,1,0.8321,UniRepLKNet official README (unireplknet_t_in1k_224_acc83.21.pth),dw dilated-reparam 13x13 ; ckpt local
+replknet31b,79.860,31,1,0.8350,RepLKNet official README (RepLKNet-31B_ImageNet-1K_224.pth),dw reparam 31x31 ; ckpt local

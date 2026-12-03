@@ -115,11 +115,11 @@ def test_le_registre_et_les_metadonnees_ont_la_meme_longueur() -> None:
     """meta.csv doit couvrir exactement le registre (src/models_list.py)."""
     import pandas as pd
 
-    from models_list import PAPER_CNN_MODELS
+    from models_list import ALL_CNN_MODELS
 
     meta = pd.read_csv(ROOT / "results" / "meta.csv")
-    assert len(meta) == len(PAPER_CNN_MODELS)
-    assert set(meta["model"]) == set(PAPER_CNN_MODELS)
+    assert len(meta) == len(ALL_CNN_MODELS)
+    assert set(meta["model"]) == set(ALL_CNN_MODELS)
     assert meta["top1"].between(0, 1).all()
     assert meta["depthwise"].isin([0, 1]).all()
 

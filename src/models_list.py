@@ -1,5 +1,6 @@
-"""Liste des modèles CNN du papier REFINED-BIAS (Table C / Annexe D.1)
-et leurs URLs exactes de téléchargement des poids pré-entraînés ImageNet-1k.
+"""Registre centralisé de tous les modèles CNN évalués (14 modèles du papier
+REFINED-BIAS + 7 modèles complémentaires : recettes modernes, grands noyaux,
+convolutions depthwise separable 3x3).
 """
 
 from __future__ import annotations
@@ -11,7 +12,12 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "source": "bagnet",
         "timm_name": None,
         "family": "bagnet",
-        "recipe": "official",
+        "recipe": "tv1",
+        "recipe_detail": "bagnet_official (SGD 90ep)",
+        "conv_type": "pointwise_1x1",
+        "kernel_size": "1x1 (+3x3 borné)",
+        "depth": 50,
+        "params_M": 15.69,
         "paper_rf": 9,
     },
     "bagnet17": {
@@ -19,7 +25,12 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "source": "bagnet",
         "timm_name": None,
         "family": "bagnet",
-        "recipe": "official",
+        "recipe": "tv1",
+        "recipe_detail": "bagnet_official (SGD 90ep)",
+        "conv_type": "pointwise_1x1",
+        "kernel_size": "1x1 (+3x3 borné)",
+        "depth": 50,
+        "params_M": 16.21,
         "paper_rf": 17,
     },
     "bagnet33": {
@@ -27,7 +38,12 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "source": "bagnet",
         "timm_name": None,
         "family": "bagnet",
-        "recipe": "official",
+        "recipe": "tv1",
+        "recipe_detail": "bagnet_official (SGD 90ep)",
+        "conv_type": "pointwise_1x1",
+        "kernel_size": "1x1 (+3x3 borné)",
+        "depth": 50,
+        "params_M": 18.31,
         "paper_rf": 33,
     },
     # --- AlexNet (RF moyen, grands noyaux initiaux 11x11 / 5x5) ---
@@ -37,6 +53,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": None,
         "family": "alexnet",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "11x11, 5x5, 3x3",
+        "depth": 8,
+        "params_M": 61.10,
         "paper_rf": 167,
     },
     # --- VGG (empilement de 3x3 sans skip-connections) ---
@@ -46,6 +67,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "vgg11_bn.tv_in1k",
         "family": "vgg",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3",
+        "depth": 11,
+        "params_M": 132.86,
         "paper_rf": 150,
     },
     "vgg16": {
@@ -54,6 +80,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "vgg16.tv_in1k",
         "family": "vgg",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3",
+        "depth": 16,
+        "params_M": 138.36,
         "paper_rf": 212,
     },
     "vgg16_bn": {
@@ -62,6 +93,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "vgg16_bn.tv_in1k",
         "family": "vgg",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3",
+        "depth": 16,
+        "params_M": 138.37,
         "paper_rf": 212,
     },
     "vgg19_bn": {
@@ -70,6 +106,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "vgg19_bn.tv_in1k",
         "family": "vgg",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3",
+        "depth": 19,
+        "params_M": 143.68,
         "paper_rf": 268,
     },
     # --- ResNet (ancrage du papier, variation de profondeur et de RF) ---
@@ -79,6 +120,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "resnet18.tv_in1k",
         "family": "resnet",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3 (BasicBlock)",
+        "depth": 18,
+        "params_M": 11.69,
         "paper_rf": 435,
     },
     "resnet34": {
@@ -87,6 +133,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "resnet34.tv_in1k",
         "family": "resnet",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3 (BasicBlock)",
+        "depth": 34,
+        "params_M": 21.80,
         "paper_rf": 899,
     },
     "resnet50": {
@@ -95,6 +146,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "resnet50.tv_in1k",
         "family": "resnet",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3 (Bottleneck)",
+        "depth": 50,
+        "params_M": 25.56,
         "paper_rf": 427,
     },
     "resnet101": {
@@ -103,6 +159,11 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "resnet101.tv_in1k",
         "family": "resnet",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3 (Bottleneck)",
+        "depth": 101,
+        "params_M": 44.55,
         "paper_rf": 971,
     },
     "resnet152": {
@@ -111,20 +172,129 @@ PAPER_CNN_MODELS: dict[str, dict[str, object]] = {
         "timm_name": "resnet152.tv_in1k",
         "family": "resnet",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD 90ep)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3 (Bottleneck)",
+        "depth": 152,
+        "params_M": 60.19,
         "paper_rf": 1451,
     },
-    # --- InceptionV3 (multi-échelles, RF très large, plus fort Shape-Sens des CNN du papier) ---
+    # --- InceptionV3 (multi-échelles, factorisée asymétrique) ---
     "inception_v3": {
         "url": "https://download.pytorch.org/models/inception_v3_google-0cc3c7bd.pth",
         "source": "torchvision",
         "timm_name": "inception_v3.tv_in1k",
         "family": "inception",
         "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (RMSProp)",
+        "conv_type": "factorized_asym",
+        "kernel_size": "1x7/7x1, 1x3/3x1",
+        "depth": 48,
+        "params_M": 27.16,
         "paper_rf": 1311,
     },
 }
 
-# Dictionnaire simple {nom_du_modele: url_de_telechargement}
+EXTRA_CNN_MODELS: dict[str, dict[str, object]] = {
+    # --- Depthwise separable 3x3 (recette tv1 / classique & moderne) ---
+    "mobilenet_v2": {
+        "url": "https://download.pytorch.org/models/mobilenet_v2-b0353104.pth",
+        "source": "torchvision_direct",
+        "tv_weights": "IMAGENET1K_V1",
+        "timm_name": None,
+        "family": "depthwise_3x3",
+        "recipe": "tv1",
+        "recipe_detail": "IMAGENET1K_V1 (SGD)",
+        "conv_type": "depthwise_3x3",
+        "kernel_size": "3x3 (DW separable)",
+        "depth": 53,
+        "params_M": 3.50,
+        "paper_rf": None,
+    },
+    "legacy_xception": {
+        "url": "hf://timm/legacy_xception.tf_in1k",
+        "source": "timm",
+        "timm_name": "legacy_xception.tf_in1k",
+        "family": "depthwise_3x3",
+        "recipe": "tv1",
+        "recipe_detail": "TF classic IN-1K",
+        "conv_type": "depthwise_3x3",
+        "kernel_size": "3x3 (DW separable)",
+        "depth": 71,
+        "params_M": 22.86,
+        "paper_rf": None,
+    },
+    "mobilenetv3_large_100.ra_in1k": {
+        "url": "hf://timm/mobilenetv3_large_100.ra_in1k",
+        "source": "timm",
+        "timm_name": "mobilenetv3_large_100.ra_in1k",
+        "family": "depthwise_3x3",
+        "recipe": "modern",
+        "recipe_detail": "timm RA (RandAugment + RMSProp)",
+        "conv_type": "depthwise_3x3",
+        "kernel_size": "3x3/5x5 (DW separable + SE)",
+        "depth": 20,
+        "params_M": 5.48,
+        "paper_rf": None,
+    },
+    # --- Témoin ResNet-50 à recette moderne A1 ---
+    "resnet50.a1_in1k": {
+        "url": "hf://timm/resnet50.a1_in1k",
+        "source": "timm",
+        "timm_name": "resnet50.a1_in1k",
+        "family": "resnet",
+        "recipe": "modern",
+        "recipe_detail": "timm A1 (LAMB 600ep BCE+RA+Mixup)",
+        "conv_type": "standard_dense",
+        "kernel_size": "3x3 (Bottleneck)",
+        "depth": 50,
+        "params_M": 25.56,
+        "paper_rf": 427,
+    },
+    # --- Grands noyaux depthwise (recette moderne) ---
+    "convnext_tiny.fb_in1k": {
+        "url": "hf://timm/convnext_tiny.fb_in1k",
+        "source": "timm",
+        "timm_name": "convnext_tiny.fb_in1k",
+        "family": "large_k",
+        "recipe": "modern",
+        "recipe_detail": "ConvNeXt (AdamW 300ep RA+Mixup)",
+        "conv_type": "depthwise_lk",
+        "kernel_size": "7x7 (DW separable)",
+        "depth": 28,
+        "params_M": 28.59,
+        "paper_rf": None,
+    },
+    "unireplknet_t": {
+        "url": "checkpoints/unireplknet_t_in1k_224_acc83.21.pth",
+        "source": "local_ckpt",
+        "timm_name": None,
+        "family": "large_k",
+        "recipe": "modern",
+        "recipe_detail": "UniRepLKNet (AdamW 300ep RA+Mixup)",
+        "conv_type": "depthwise_lk",
+        "kernel_size": "13x13 (DW dilated-reparam)",
+        "depth": 31,
+        "params_M": 31.69,
+        "paper_rf": None,
+    },
+    "replknet31b": {
+        "url": "checkpoints/RepLKNet-31B_ImageNet-1K_224.pth",
+        "source": "local_ckpt",
+        "timm_name": None,
+        "family": "large_k",
+        "recipe": "modern",
+        "recipe_detail": "RepLKNet (AdamW 300ep RA+Mixup)",
+        "conv_type": "depthwise_lk",
+        "kernel_size": "31x31 (DW reparam)",
+        "depth": 31,
+        "params_M": 79.86,
+        "paper_rf": None,
+    },
+}
+
+ALL_CNN_MODELS: dict[str, dict[str, object]] = {**PAPER_CNN_MODELS, **EXTRA_CNN_MODELS}
+
 MODEL_URLS: dict[str, str] = {
-    name: str(info["url"]) for name, info in PAPER_CNN_MODELS.items()
+    name: str(info["url"]) for name, info in ALL_CNN_MODELS.items()
 }

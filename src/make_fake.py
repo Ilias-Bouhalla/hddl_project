@@ -89,11 +89,11 @@ def _build_ranks(rng, registry, targets, grid_factors) -> pd.DataFrame:
 
 def _registry() -> pd.DataFrame:
     """Le registre du projet : src/models_list.py (memes cles que ranks.csv)."""
-    from models_list import PAPER_CNN_MODELS
+    from models_list import ALL_CNN_MODELS
 
     return pd.DataFrame(
         [{"model": key, "family": entry["family"], "recipe": entry["recipe"]}
-         for key, entry in PAPER_CNN_MODELS.items()]
+         for key, entry in ALL_CNN_MODELS.items()]
     )
 
 
