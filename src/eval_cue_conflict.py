@@ -8,7 +8,6 @@ import numpy as np
 import pandas as pd
 import torch
 from PIL import Image
-from scipy.stats import kendalltau, spearmanr
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
@@ -30,7 +29,7 @@ CATS = sorted([
 ])
 
 
-def load_cat_idx() -> dict[str, list[int]]:
+def load_cat_idx():
     ns = {}
     code = HC_FILE.read_text(encoding="utf-8")
     code = code.replace("from . import wordnet_functions as wf", "")
@@ -69,7 +68,7 @@ class CueDS(Dataset):
         return self.tf(img), sh, tx
 
 
-def eval_mod(nom: str, loader: DataLoader, cat_idx: dict[str, list[int]], dev: str) -> dict:
+def eval_mod(nom, loader, cat_idx, dev):
     t0 = time.time()
     mod = get_model(nom, device=dev)
     nb_sh, nb_tx, nb_tot = 0, 0, 0
