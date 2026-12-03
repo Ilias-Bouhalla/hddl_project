@@ -119,7 +119,9 @@ def evaluate_model(
 
 
 def main() -> None:
-    models = PAPER_CNN_MODELS.keys()
+    models = list(PAPER_CNN_MODELS.keys())
+    models.append("replknet31b")
+    models.append("unireplknet_t")
     for model_name in models:
         evaluate_model(model_name)
 
