@@ -1,19 +1,3 @@
-"""Le notebook doit s'exécuter de bout en bout (critère d'acceptation de #8).
-
-C'est le seul test qui prouve que l'issue #8 est réellement terminée : un
-notebook qui ne tourne pas ne produit ni figures ni table de décision.
-
-Les cellules sont exécutées **dans le processus du test**, et non dans un
-kernel Jupyter : le test tourne alors avec l'interpréteur qui a les
-dépendances (pandas, numpy, scipy, matplotlib), sans dépendre de la
-résolution du kernel — qui peut pointer vers le Python système chez un
-collègue. Pour une exécution dans un vrai kernel :
-
-    jupyter nbconvert --to notebook --execute notebooks/analyse_refined_bias.ipynb
-"""
-
-from __future__ import annotations
-
 import os
 from pathlib import Path
 
@@ -31,7 +15,6 @@ FIGURES = [
 
 
 def _run_cells() -> list[str]:
-    """Exécute les cellules de code dans l'ordre, dans un espace partagé."""
     import json
 
     notebook = json.loads(NOTEBOOK.read_text())
@@ -42,8 +25,8 @@ def _run_cells() -> list[str]:
             continue
         source = "".join(cell["source"])
         try:
-            exec(compile(source, f"cellule_{index}", "exec"), namespace)  # noqa: S102
-        except Exception as exc:  # noqa: BLE001
+            exec(compile(source, f"cellule_{index}", "exec"), namespace)
+        except Exception as exc:
             erreurs.append(f"cellule {index} : {type(exc).__name__}: {exc}")
     return erreurs
 
@@ -61,7 +44,6 @@ def test_le_notebook_produit_les_trois_figures() -> None:
 
 
 def test_le_notebook_contient_les_regles_pre_enregistrees() -> None:
-    """Les règles doivent être DANS le notebook, pas seulement dans le code."""
     import json
 
     notebook = json.loads(NOTEBOOK.read_text())

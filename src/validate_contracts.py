@@ -1,20 +1,3 @@
-"""Valide les trois CSV contre les contrats de `results/SCHEMA.md`.
-
-Pourquoi un validateur plutôt qu'une relecture à l'œil : les trois volets
-n'écrivent jamais dans le même fichier, et rien ne les oblige à produire la
-même chose. Un CSV qui ne respecte pas le contrat ne le signale pas tout
-seul — l'erreur apparaît plus tard, dans l'analyse, sous forme d'un résultat
-faux. Le validateur est donc écrit une fois, utilisé par le notebook, par les
-tests et par chaque membre avant de commit.
-
-Il est volontairement strict : une erreur doit être signalée, pas tolérée.
-
-Usage :  python src/validate_contracts.py [dossier_des_csv]
-         (par défaut results/)
-"""
-
-from __future__ import annotations
-
 import re
 import sys
 from pathlib import Path
@@ -47,7 +30,7 @@ TEXTURE_CLASSES = [
 ]
 GRIDS = [4, 8, 16, 32]
 FILE_PATTERN = re.compile(r"^(\d+x\d+)_([a-z_]+)_(\d+)\.png$")
-EXPECTED_ROWS_PER_MODEL = 6000  # 3000 shape + 3000 texture
+EXPECTED_ROWS_PER_MODEL = 6000
 
 
 def check_ranks(df: pd.DataFrame, errors: list[str]) -> None:
@@ -87,7 +70,6 @@ def check_ranks(df: pd.DataFrame, errors: list[str]) -> None:
             f"(ex. {wrong.head(3).to_dict()})"
         )
 
-    # le grid écrit dans la ligne doit correspondre au nom de fichier
     sample = df[df["cue"] == "texture"].head(2000)
     for row in sample.itertuples():
         match = FILE_PATTERN.match(str(row.file))
@@ -134,7 +116,6 @@ def check_meta(df: pd.DataFrame, errors: list[str]) -> None:
 
 
 def validate(directory: Path) -> list[str]:
-    """Renvoie la liste des erreurs (vide si tout est conforme)."""
     errors: list[str] = []
     frames: dict[str, pd.DataFrame] = {}
 
@@ -149,7 +130,7 @@ def validate(directory: Path) -> list[str]:
             continue
         try:
             frames[name] = pd.read_csv(path)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             errors.append(f"{name} : illisible ({exc})")
             continue
         checker(frames[name], errors)

@@ -1,9 +1,9 @@
 {
   "signal_partage": {
-    "rho": 0.978022,
-    "min_loo": 0.954545,
-    "worst_family": "bagnet",
-    "n_levels": 14,
+    "rho": 0.974026,
+    "min_loo": 0.960714,
+    "worst_family": "resnet",
+    "n_levels": 21,
     "branch": "T1",
     "title": "Le RF effectif predit-il la sensibilite forme/texture ?",
     "d_sens": {
@@ -24,10 +24,10 @@
     }
   },
   "signal_famille": {
-    "rho": 0.450549,
-    "min_loo": -0.109091,
+    "rho": 0.376623,
+    "min_loo": 0.01548,
     "worst_family": "bagnet",
-    "n_levels": 14,
+    "n_levels": 21,
     "branch": "T3",
     "title": "La correlation apparente ne repose pas sur une relation generale : elle disparait quand on exclut une famille",
     "d_sens": {
@@ -48,10 +48,10 @@
     }
   },
   "grille_inverse": {
-    "rho": -0.226374,
-    "min_loo": -0.395604,
-    "worst_family": "inception",
-    "n_levels": 14,
+    "rho": -0.042857,
+    "min_loo": -0.093911,
+    "worst_family": "depthwise_3x3",
+    "n_levels": 21,
     "branch": "non concluant",
     "title": "Non concluant : la relation ne se distingue pas du bruit",
     "d_sens": {
@@ -72,10 +72,10 @@
     }
   },
   "nul": {
-    "rho": -0.068132,
-    "min_loo": -0.258242,
-    "worst_family": "inception",
-    "n_levels": 14,
+    "rho": 0.068831,
+    "min_loo": 0.0258,
+    "worst_family": "large_k",
+    "n_levels": 21,
     "branch": "non concluant",
     "title": "Non concluant : la relation ne se distingue pas du bruit",
     "d_sens": {
@@ -96,8 +96,8 @@
     }
   },
   "erf_degenere": {
-    "rho": 0.943456,
-    "min_loo": 0.894427,
+    "rho": 0.924617,
+    "min_loo": 0.88292,
     "worst_family": "resnet",
     "n_levels": 3,
     "branch": "B4",

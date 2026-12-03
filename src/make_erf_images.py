@@ -1,27 +1,3 @@
-"""Fige la liste des 100 images servant à mesurer l'ERF (canal d'accord A <-> B).
-
-Pourquoi ce fichier existe, et pourquoi il est dans le volet C :
-
-l'ERF dépend de l'entrée (Luo et al. 2016). Si le volet B mesure l'ERF du
-ResNet-50 sur 100 images et celui du ConvNeXt sur 100 autres, les deux
-nombres ne sont pas comparables, et la corrélation ERF <-> sensibilité ne
-veut rien. Il faut donc **les mêmes images pour tous les modèles**, choisies
-une fois et commitées.
-
-Tirage : 5 images par classe, dans les 10 classes de chaque cue, soit
-50 images « forme » et 50 images « texture ». Le choix se fait sur la liste
-des fichiers **triée par nom**, avec une graine fixe : le résultat est
-reproductible et ne dépend pas de l'ordre du système de fichiers.
-
-Le fichier produit contient aussi l'empreinte SHA-256 de la sélection : deux
-personnes qui régénèrent la liste obtiennent le même fichier, et on peut
-vérifier d'un coup d'œil que tout le monde mesure l'ERF sur les mêmes images.
-
-Usage :  python src/make_erf_images.py [--check]
-"""
-
-from __future__ import annotations
-
 import argparse
 import csv
 import hashlib
@@ -40,7 +16,6 @@ COLUMNS = ["path", "cue", "cls", "grid", "seed"]
 
 
 def collect_images() -> list[dict[str, str]]:
-    """Les 100 images retenues, dans un ordre déterministe."""
     rng = random.Random(SEED)
     rows: list[dict[str, str]] = []
     for cue, directory in CUES.items():
@@ -72,13 +47,12 @@ def collect_images() -> list[dict[str, str]]:
 
 
 def fingerprint(rows: list[dict[str, str]]) -> str:
-    """Empreinte de la sélection : elle change si la liste change."""
     content = "\n".join(row["path"] for row in rows)
     return hashlib.sha256(content.encode()).hexdigest()[:16]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="affiche sans ecrire")
     args = parser.parse_args()
 
