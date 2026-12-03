@@ -1,5 +1,9 @@
 # Do CNNs Rely on Texture Rather Than Shape?
 
+
+Manque l'analyse de performance le TOP1 acc.
+Pour comparere encore plus proprement les modèles.
+
 ## Question
 
 **Quel est l'impact du champ réceptif sur le biais de texture des CNN ?**
