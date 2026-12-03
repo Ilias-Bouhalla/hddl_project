@@ -98,6 +98,39 @@ En comparaison, sur des CNN plus profonds ou à grands noyaux, l'ERF s'étale su
 | :---: | :---: | :---: |
 | ![ERF ResNet-50](results/figures/erf_resnet50.png) | ![ERF RepLKNet-31B](results/figures/erf_replknet31b.png) | ![ERF UniRepLKNet-T](results/figures/erf_unireplknet_t.png) |
 
+#### 3. Isoler l'effet du RF / ERF (profondeur et paramètres contrôlés)
+
+Avec `src/testHypothese/rf_vs_depth_params.py`, on teste si la corrélation observée vient bien du champ réceptif et non simplement de la profondeur ou du nombre de paramètres :
+
+* **Sur les 14 CNN à recette `tv1` homogène** :
+  * La profondeur seule ($\rho = +0.209$, $p = 0.47$) et le nombre de paramètres seul ($\rho = +0.253$, $p = 0.38$) ne sont **pas** significativement corrélés à `Shape-Sens`.
+  * En **corrélation partielle de Spearman** (après retrait statistique de la profondeur et des paramètres) :
+    * `RF théorique` : **Shape $\rho = +0.947$** ($p = 2.9\times 10^{-6}$), **Texture $\rho = -0.901$** ($p = 6.3\times 10^{-5}$).
+    * `ERF r50` : **Shape $\rho = +0.907$** ($p = 4.7\times 10^{-5}$), **Texture $\rho = -0.868$** ($p = 2.5\times 10^{-4}$).
+    * `ERF r90` : **Shape $\rho = +0.853$** ($p = 4.1\times 10^{-4}$), **Texture $\rho = -0.828$** ($p = 8.8\times 10^{-4}$).
+    * À l'inverse, `profondeur | ERF, params` n'est pas significative ($\rho = +0.475$, $p = 0.12$).
+* **À paramètres équivalents** :
+  * *~12–28 M* : `bagnet9` (15.7 M, `r90=3.7`) `Shape=0.052` vs `resnet50` (25.6 M, `r90=98.8`) `Shape=0.563` vs `inception_v3` (27.2 M, `r90=97.6`) `Shape=0.676`.
+  * *~60 M* : `alexnet` (61.1 M, `r90=64.0`) `Shape=0.362` vs `resnet152` (60.2 M, `r90=101.3`) `Shape=0.638`.
+  * *~133–144 M (VGG)* : `vgg11_bn` (`r90=50.2`) `Shape=0.452` → `vgg19_bn` (`r90=73.2`) `Shape=0.613`.
+* **Grands noyaux (`RepLKNet-31B`, `UniRepLKNet-T`)** : ils atteignent les plus hauts `Shape-Sens` (`0.844` et `0.878`), mais leur recette d'entraînement moderne diffère de `tv1` (des points de contrôle `tv2`/`a2` seront ajoutés pour isoler proprement l'effet des grands noyaux).
+
+![Corrélations brutes vs partielles](results/figures/hypotheses/h1_h2_partial_correlations.png)
+
+![Comparaisons iso-paramètres](results/figures/hypotheses/h2_iso_params_rf.png)
+
+#### 4. Zones activées et effet de bord (centre vs coin)
+
+* **Grad-CAM & SmoothGrad** (`src/testHypothese/explain_concepts.py`) : sur des images de contours (`clock_0`, `balloon_0`), `bagnet17` ne regarde que des motifs locaux isolés (ex. traits de graduation ou segments de grille) et se trompe de classe, alors que `replknet31b` et `unireplknet_t` se concentrent sur la structure globale (aiguilles + cadran, nacelle + enveloppe).
+* **Décalage de la forme vers le bord** (`src/testHypothese/shift_border_test.py`, 200 images `shape` réduites en `112×112` au centre vs dans un coin) :
+  * `bagnet17` est insensible à la position (`-0.0003` entre centre et coin) car son RF est minuscule et sans padding.
+  * `vgg16_bn` et `resnet50` perdent `-5.9` et `-5.2` points au bord : sur `resnet50`, `Shape-Sens` tombe à `0.410` (nettement sous `Texture-Sens = 0.568`), ce qui confirme la fragilité de la forme face aux effets de bord (*zero-padding* et biais de centrage).
+  * `replknet31b` (`0.757 > 0.721`) et `unireplknet_t` (`0.738 > 0.628`) baissent aussi au bord (`-1.8` et `-6.7` points) mais restent dominés par la forme même dans un coin.
+
+![Grad-CAM comparatif](results/figures/concepts/gradcam_comparison.png)
+
+![Effet du décalage vers le bord](results/figures/hypotheses/shift_border_effect.png)
+
 
 ### II
 
@@ -118,7 +151,9 @@ WIP
 * **`REFINED-BIAS`** : benchmark de Kim et al. (2026) qui remplace le `cue-conflict` par deux jeux d'images séparés (contours seuls pour la forme, mosaïques de patchs mélangés pour la texture) évalués par rang moyen (MRR) sur les 1 000 classes.
 * **`Shape-Sens`** : sensibilité à la forme mesurée par `REFINED-BIAS` sur des images réduites aux contours de l'objet.
 * **`Texture-Sens`** : sensibilité à la texture mesurée par `REFINED-BIAS` sur des mosaïques de patchs où la structure globale est détruite.
-* **`Receptive Field`** : région spatial d'une image source qui influence l'activation d'un neurone. Le RF théorique est calculé comme suit : $r_l = r_{l-1}+(k_l -1)\cdot \prod^{l-1}_{i=1}s_i$ où $r_l$ est la taille du RF au niveau $l$, $k_l$ est la taille du *kernel* au niveau $l$, et $s_i$ est le *stride* au niveau $i$.
+* **`Receptive Field`** : région spatiale d'une image source qui influence l'activation d'un neurone. Le RF théorique est calculé comme suit : $r_l = r_{l-1}+(k_l -1)\cdot \prod^{l-1}_{i=1}s_i$ où $r_l$ est la taille du RF au niveau $l$, $k_l$ est la taille du *kernel* au niveau $l$, et $s_i$ est le *stride* au niveau $i$.
+* **`tv1` (recette torchvision V1)** : recette d'entraînement historique de `torchvision` (`IMAGENET1K_V1`) : 90 époques en SGD avec uniquement `RandomResizedCrop` et flip horizontal (sans MixUp, CutMix, RandAugment ni Label Smoothing). À opposer à `tv2` (`IMAGENET1K_V2`) ou aux recettes modernes utilisées pour `RepLKNet` / `UniRepLKNet`.
+* **`Test de corrélation de Pearson ($r$)`** : mesure la force d'une relation **linéaire** entre deux variables $X$ et $Y$, comprise entre $-1$ (anticorrélation parfaite) et $+1$ (corrélation parfaite), $0$ signifiant aucune relation linéaire : $r = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}}$. La $p$-value associée indique la probabilité d'observer un tel $r$ par hasard (significatif si $p < 0.05$). Lorsque la relation est monotone mais non linéaire (comme avec le RF qui varie sur plusieurs ordres de grandeur), on applique **Pearson sur les rangs**, ce qui correspond à la **corrélation de Spearman ($\rho$)** ; en corrélation **partielle**, on retire d'abord par régression linéaire l'effet des variables confondantes (ex. profondeur, paramètres) avant de calculer Pearson sur les résidus.
 
 
 ## Sources
