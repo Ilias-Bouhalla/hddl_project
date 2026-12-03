@@ -14,6 +14,22 @@ On remplace le [cue-conflict](https://arxiv.org/pdf/1811.12231) par un jeu de do
 
 L'idée sous-jacente : il existe une corrélation entre la taille du champ réceptif (RF) et le biais de texture des CNN.
 
+## Positionnement & Research Gap (état de l'art jusqu'en 2026)
+
+Si les briques individuelles existent dans la littérature, **aucune étude publiée jusqu'en 2026 ne combine l'évaluation `REFINED-BIAS`, la mesure de l'ERF sur CNN modernes à grands noyaux, l'isolation statistique des confondants et un protocole causal *from scratch*** :
+
+| Axe | Ce qui existe dans la littérature | Limite / *Gap* adressé par ce projet |
+| :--- | :--- | :--- |
+| **Benchmark `REFINED-BIAS`** (Kim et al., ECCV 2026) | Corrélation forte entre **RF théorique** et `Shape-Sens` / `Texture-Sens` sur **14 CNN classiques**. | Présenté comme *plausible mais non causal* ; **aucun CNN moderne** (ConvNeXt, RepLKNet, UniRepLKNet), pas d'**ERF mesuré**, pas de contrôle statistique des confondants. |
+| **Grands noyaux & ERF** (Ding et al., CVPR 2022/2024 ; PeLK, CVPR 2024) | Montrent que les grands noyaux (`31×31`+) élargissent l'ERF et augmentent le biais de forme. | Évalués sur l'ancien protocole **`cue-conflict`** (remis en cause en 2025–2026), sans isoler la recette moderne du noyau ni tester la dilatation à recette fixe. |
+| **Recette vs architecture** (Hermann et al., NeurIPS 2020) | Montrent l'impact majeur des augmentations et de la recette sur le biais de forme. | Évalué sur `cue-conflict`, avant l'arrivée des CNN modernes à grands noyaux et sans mesure d'ERF. |
+| **Critiques récentes de `cue-conflict`** (Burgert et al., NeurIPS 2025 ; Doshi et al., NeurIPS 2025) | Confirment que les CNN ne sont pas simplement « biaisés texture » (suppression contrôlée ; *Visual Anagrams*). | N'étudient pas le rôle causal du champ réceptif, de la taille de noyau ou de la dilatation sous `REFINED-BIAS`. |
+
+**Contribution ciblée de ce projet :**
+1. **Étendre `REFINED-BIAS` aux CNN modernes** (`ConvNeXt-T`, `RepLKNet-31B`, `UniRepLKNet-T`, `MobileNetV2/V3`, `ResNet-50 A1`) en substituant l'**ERF mesuré** (`r50`, `r90`) au RF théorique qui sature.
+2. **Isoler statistiquement les facteurs confondants** (corrélations partielles de Spearman sur la profondeur, les paramètres, la recette `tv1` vs moderne et le type de convolution *depthwise* `3×3` vs grands noyaux).
+3. **Valider causalement *from scratch* (`MicroConvNeXt` sur `ImageNet-100-RB`)** sous `REFINED-BIAS` afin de séparer proprement **grand RF (dilatation `R5`)** vs **grand noyau (`R3`)** et ***depthwise* (`R1`) vs dense (`R6`)**.
+
 
 
 ## Utilisation
@@ -197,17 +213,62 @@ Testé dans `src/testHypothese/rf_vs_depth_params.py` (`test_h4_conv_type`, $n =
 ![Impact du type de convolution](results/figures/hypotheses/h4_conv_type_impact.png)
 
 
-### II
+### II. À recette d'entraînement comparable, les CNN à grands noyaux (`RepLKNet`, `UniRepLKNet`, `ConvNeXt`) ont une `Shape-Sens` plus élevée que `ResNet-50`
 
+#### 1. Pourquoi un témoin à recette moderne (`ResNet-50 A1`) est indispensable
 
-WIP
+Comparer directement les CNN à grands noyaux (`Shape-Sens` entre `0.844` et `0.878`) au `ResNet-50 tv1` du papier (`0.563`) donnerait un écart apparent de **+28 à +31.5 pts**, mais cet écart confond deux effets : la **recette d'entraînement moderne** et les **grands noyaux**. En évaluant `resnet50.a1_in1k` (même architecture `ResNet-50` `3×3` dense, mais entraîné avec la recette moderne `A1` de *ResNet Strikes Back*), on isole les deux contributions :
+
+| Modèle | Recette | Convolution & noyaux | Params | ERF `r90` | `Shape-Sens` | `Texture-Sens` | `Shape-Pref` | Écart `Shape` vs `ResNet-50 A1` |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `resnet50` | `tv1` (SGD 90ep) | Dense `3×3` | 25.6 M | 98.8 px | 0.5630 | 0.5684 | 0.498 | -22.2 pts |
+| **`resnet50.a1_in1k`** *(témoin)* | **`A1` moderne** | **Dense `3×3`** | **25.6 M** | **95.0 px** | **0.7846** | **0.6869** | **0.533** | **0.0 pt** |
+| `mobilenetv3_large_100.ra_in1k` | `RA` moderne | *Depthwise* `3×3/5×5` | 5.5 M | 102.6 px | 0.6526 | 0.6313 | 0.508 | -13.2 pts |
+| **`replknet31b`** | Moderne (300ep) | *Depthwise* `31×31` | 79.9 M | 103.1 px | **0.8437** | 0.7211 | 0.539 | **+5.9 pts** |
+| **`convnext_tiny.fb_in1k`** | Moderne (300ep) | *Depthwise* `7×7` | 28.6 M | 103.1 px | **0.8557** | 0.7132 | 0.545 | **+7.1 pts** |
+| **`unireplknet_t`** | Moderne (300ep) | *Depthwise* `13×13` + dilaté | 31.7 M | 100.5 px | **0.8780** | **0.6281** | **0.583** | **+9.3 pts** |
+
+#### 2. Conclusions sur l'Hypothèse 2
+
+* **Hypothèse 2 validée** : même face au témoin moderne `ResNet-50 A1`, les trois CNN à grands noyaux (`ConvNeXt-T`, `RepLKNet-31B`, `UniRepLKNet-T`) obtiennent tous une `Shape-Sens` nettement supérieure (**+5.9 à +9.3 pts**, moyenne `0.8591` vs `0.7846`), ainsi qu'un ERF `r90` plus large (`100.5–103.1 px` vs `95.0 px`).
+* **Avantage particulier de `UniRepLKNet-T`** : grâce à ses branches *depthwise* **dilatées** reparamétrées et ses blocs SE, il atteint à la fois la plus haute `Shape-Sens` (`0.8780`) et la plus basse `Texture-Sens` des modèles modernes (`0.6281`, soit `Shape-Pref = 0.583`).
+* **Effet des grands noyaux vs *depthwise* seul** : en recette moderne, `mobilenetv3_large_100.ra_in1k` (*depthwise* petits noyaux `3×3/5×5`) reste à `0.6526`, ce qui confirme que le gain provient bien de l'élargissement spatial des noyaux (et non du simple passage au *depthwise*).
+* **Robustesse spatiale confirmée** : lors du test de décalage de la forme vers un coin (`src/testHypothese/shift_border_test.py`), `RepLKNet-31B` (`0.757 > 0.721`) et `UniRepLKNet-T` (`0.738 > 0.628`) restent dominés par la forme, contrairement à `ResNet-50` (`0.410 < 0.568`).
+* **Limite résiduelle** : de légères différences subsistent entre `A1` (LAMB 600 époques, BCE) et les recettes auteurs des grands noyaux (AdamW 300 époques, LayerNorm, GELU) — d'où l'expérience causale *from scratch* présentée en section IV (`doc/train_causal.md`).
 
 ### III
 
 WIP
 
-#### IV
-WIP
+### IV. Entraînement contrôlé (*from scratch*) : MicroConvNeXt (partie causale)
+
+Pour dépasser l'analyse observationnelle sur modèles pré-entraînés (où architecture, normalisation et recette d'entraînement varient conjointement), nous mettons en place un protocole **causal contrôlé** : entraîner nos propres CNN *from scratch* en ne faisant varier **qu'un seul facteur architectural à la fois** dans la convolution spatiale.
+
+![Architecture MicroConvNeXt](doc/illustration/micro_convnext.png)
+
+#### 1. Données & pré-traitement (`ImageNet-100-RB`)
+
+* **Sous-ensemble** : les **20 classes** de `REFINED-BIAS` + **80 classes** d'ImageNet-1K tirées aléatoirement avec une graine fixe (~130 000 images d'entraînement ; validation officielle ImageNet sur ces 100 classes).
+* **Résolution** : images pré-redimensionnées une fois pour toutes (côté court à `160 px`) pour éviter le goulot CPU au décodage JPEG, puis entraînées en `128×128`.
+
+#### 2. Architecture `MicroConvNeXt` & matrice des 6 runs
+
+Architecture compacte inspirée de ConvNeXt (**4 étages**, ~5 à 10 M de paramètres) : *Stem* `4×4` (`stride=4`) + `LayerNorm`, suivis de blocs résiduels (`Conv spatiale → LayerNorm → Pointwise 1×1 (C→4C) → GELU → Pointwise 1×1 (4C→C) + x`) et d'une tête `GAP + LayerNorm + Linear(100)`. Seule la **convolution spatiale** varie entre les runs :
+
+| Run | Facteur testé | Convolution spatiale | Dilatation | Objectif de comparaison |
+| :--- | :--- | :--- | :---: | :--- |
+| **R1** | Référence | *Depthwise* `3×3` | `1` | Baseline contrôlée |
+| **R2** | Taille de noyau | *Depthwise* `7×7` | `1` | Effet de l'élargissement du noyau |
+| **R3** | Taille de noyau | *Depthwise* `13×13` | `1` | Grand noyau |
+| **R4** | Taille de noyau | *Depthwise* `31×31` | `1` | Très grand noyau |
+| **R5** | **RF large sans grand noyau** | *Depthwise* `3×3` dilatée | `RF = R3` | **R3 vs R5** : sépare « grand RF » vs « grand noyau » |
+| **R6** | ***Depthwise* vs Dense** | **Dense `3×3`** | `1` | **R1 vs R6** : isole l'effet propre du *depthwise* |
+
+#### 3. Recette d'entraînement & évaluation
+
+* **Recette strictement identique** pour tous les runs : optimiseur **AdamW**, **60 époques** à `128×128`, précision mixte (**AMP**), même graine aléatoire, et **augmentations légères** (`RandomResizedCrop` + flip horizontal uniquement, sans Mixup/CutMix/RandAugment afin de ne pas confondre l'effet des augmentations avec celui du champ réceptif).
+* **Reproductibilité** : **2 graines** sur `R1` et `R4` pour quantifier la variance inter-graines ; suivi du nombre de paramètres et des FLOPs.
+* **Évaluation** : `Shape-Sens` et `Texture-Sens` (MRR sur les **100 classes** de `ImageNet-100-RB`) + mesure de l'**ERF** (`r50`, `r90`) sur chaque run. *(Ces scores sont comparés uniquement entre modèles du protocole contrôlé, et non directement avec les scores sur 1 000 classes de la partie I.)*
 
 
 ## Glossaire
@@ -224,12 +285,18 @@ WIP
 
 ## Sources
 
-* **REFINED-BIAS** : Kim et al., *On the Reliability of Cue Conflict and Beyond*, 2026 — [arXiv:2603.10834](https://arxiv.org/abs/2603.10834) · [GitHub](https://github.com/PumjunKim/REFINED-BIAS)
+* **REFINED-BIAS** : Kim et al., *On the Reliability of Cue Conflict and Beyond*, ECCV 2026 (Spotlight / Oral) — [arXiv:2603.10834](https://arxiv.org/abs/2603.10834) · [GitHub](https://github.com/PumjunKim/REFINED-BIAS)
 * **Cue-conflict** : Geirhos et al., *ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness*, ICLR 2019 — [arXiv:1811.12231](https://arxiv.org/abs/1811.12231)
+* **Recette & biais de texture** : Hermann, Chen & Kornblith, *The Origins and Prevalence of Texture Bias in CNNs*, NeurIPS 2020 — [arXiv:1911.09071](https://arxiv.org/abs/1911.09071)
+* **ResNet Strikes Back (recette `A1`)** : Wightman, Touvron & Jégou, *ResNet Strikes Back: An Improved Training Procedure in timm*, 2021 — [arXiv:2110.00476](https://arxiv.org/abs/2110.00476)
+* **Critiques récentes de `cue-conflict`** :
+  * Burgert et al., *ImageNet-trained CNNs are not biased towards texture: Revisiting feature reliance through controlled suppression*, NeurIPS 2025 — [arXiv:2509.20234](https://arxiv.org/abs/2509.20234)
+  * Doshi, Fel, Konkle & Alvarez, *Visual Anagrams Reveal Hidden Differences in Holistic Shape Processing Across Vision Models*, NeurIPS 2025
 * **Effective Receptive Field (ERF)** : Luo et al., *Understanding the Effective Receptive Field in Deep CNNs*, NeurIPS 2016
 * **ConvNeXt** : Liu et al., *A ConvNet for the 2020s*, CVPR 2022 — [arXiv:2201.03545](https://arxiv.org/abs/2201.03545)
 * **RepLKNet** : Ding et al., *Scaling Up Your Kernels to 31×31*, CVPR 2022 — [GitHub](https://github.com/DingXiaoH/RepLKNet-pytorch)
 * **UniRepLKNet** : Ding et al., *UniRepLKNet*, CVPR 2024 — [GitHub](https://github.com/AILab-CVC/UniRepLKNet)
+* **PeLK** : Chen et al., *PeLK: Parameter-efficient Large Kernel ConvNets with Peripheral Convolution*, CVPR 2024
 * **Plan détaillé du projet** : [doc/plan.md](doc/plan.md)
 
 
