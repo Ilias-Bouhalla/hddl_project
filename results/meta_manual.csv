@@ -1,0 +1,7 @@
+model,params_M,max_kernel,depthwise,top1,top1_source,note
+BagNet-9,15.689,3,0,0.4636,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; cle amont bagnet9 ; RF borne 9 px (noyaux 1x1 et 3x3)
+BagNet-17,16.213,3,0,0.5865,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; cle amont bagnet17 ; RF borne 17 px
+BagNet-33,18.310,3,0,0.6421,Kim et al. 2026 Tab. C (arXiv 2603.10834),params calculees sur refined_bias/models/bagnets/pytorchnet.py ; cle amont bagnet33 ; RF borne 33 px
+RepLKNet-31B,79.0,31,0,0.835,Ding et al. 2022 README RepLKNet-pytorch (IN-1K 224),grand noyau dense 31x31 ; deparametrisation structurelle a fusionner avant eval
+UniRepLKNet-T,31.0,13,1,0.832,Ding et al. 2024 README UniRepLKNet (IN-1K 224),noyaux 13x13 depthwise nomiaux ; blocs deployes en 5x5/7x7 dilates puis fusionnes
+InternImage-T,30.0,3,0,0.835,Wang et al. 2023 README InternImage (IN-1K 224),DCNv3 deformable kernel 3x3 ; a confirmer quand l operateur CUDA compile (modele bonus)
