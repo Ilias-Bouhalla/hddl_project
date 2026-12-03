@@ -25,4 +25,5 @@ scratch/
 *.fdb_latexmk
 *.synctex.gz
 
-
+# Pytorch checkpoints
+*.pth
