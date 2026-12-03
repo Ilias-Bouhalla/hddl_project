@@ -131,6 +131,23 @@ Avec `src/testHypothese/rf_vs_depth_params.py`, on teste si la corrélation obse
 
 ![Effet du décalage vers le bord](results/figures/hypotheses/shift_border_effect.png)
 
+#### 5. Impact de la recette d'entraînement & différence de corrélation RF vs ERF
+
+En ajoutant deux modèles à recette moderne (`resnet50.a1_in1k` et `convnext_tiny.fb_in1k`, soit **18 modèles** au total : 14 `tv1` + 4 `modern`), on sépare clairement l'effet de la **recette** de celui du **champ réceptif** :
+
+* **Corrélation à la recette (`tv1` vs `modern`, $n = 18$)** :
+  * Sur `Shape-Sens` : moyenne `tv1 = 0.4665` vs `modern = 0.8405` (**Pearson $r = +0.667$, $p = 2.5\times 10^{-3}$** ; **Spearman $\rho = +0.721$, $p = 7.3\times 10^{-4}$** ; Mann-Whitney $p = 6.5\times 10^{-4}$).
+  * À **architecture identique (`ResNet-50`)**, passer de `tv1` à `A1` fait bondir `Shape-Sens` de `0.5630 → 0.7846` (**+22.2 pts**) et `Texture-Sens` de `0.5684 → 0.6869` (**+11.9 pts**) *sans* augmenter l'ERF (`r90` : `98.8 → 95.0 px`).
+  * **Les deux effets s'additionnent** : même en contrôlant la recette, la profondeur et les paramètres, l'ERF reste fortement corrélé (`ERF r50` partiel : **Shape $\rho = +0.862$, $p = 3.6\times 10^{-5}$** ; **Texture $\rho = -0.807$, $p = 2.8\times 10^{-4}$**). Et à recette moderne comparable, les grands noyaux (`ConvNeXt-T = 0.856`, `RepLKNet-31B = 0.844`, `UniRepLKNet-T = 0.878`) dépassent encore `ResNet-50 A1` (`0.785`) de **+5.9 à +9.3 pts**.
+* **Pourquoi la corrélation diffère entre RF théorique et ERF ?**
+  * Sur `tv1` ($n = 14$), le RF théorique affiche $\rho = +0.950$ (Shape) / $-0.902$ (Texture), contre $\rho = +0.824$ / $-0.846$ pour `ERF r50` (partiel : `+0.907` / `-0.868`) et $+0.807$ / $-0.824$ pour `ERF r90` (partiel : `+0.853` / `-0.828`).
+  * Trois raisons expliquent cet écart :
+    1. **Saturation de `ERF r90` à `224×224`** : au-delà de `ResNet-18`, tous les grands CNN plafonnent autour de `95–103 px` (presque tout le cadre), ce qui écrase leur classement — `ERF r50` sature moins vite et corrèle donc mieux que `r90`.
+    2. **Structure des blocs (*BasicBlock* vs *Bottleneck*)** : `ResNet-18/34` ont un ERF plus étalé (`r50 ≈ 65–67 px`) que `ResNet-101/152` (`r50 ≈ 59–61 px`), alors que leur RF théorique est 2 à 3 fois plus petit.
+    3. **Généralité de l'ERF** : contrairement au RF théorique (purement géométrique et insensible aux poids appris), l'ERF est mesurable sur n'importe quelle architecture moderne (`ConvNeXt`, `RepLKNet`, `UniRepLKNet`) et montre que la recette `A1` améliore `Shape-Sens` sans agrandir l'ERF.
+
+![Effet de la recette et comparaison RF vs ERF](results/figures/hypotheses/h3_recipe_and_rf_vs_erf.png)
+
 
 ### II
 

@@ -3,6 +3,7 @@ import io
 import sys
 from pathlib import Path
 
+import timm
 import torch
 import torch.nn as nn
 
@@ -58,6 +59,8 @@ def get_model(name, device="cpu") -> nn.Module:
         source = PAPER_CNN_MODELS[name]["source"]
         package = "torchvision" if source in ("torchvision", "bagnet") else source
         model = load_model(name, package, device=device)
+    elif timm.is_model(name):
+        model = load_model(name, "timm", device=device)
     else:
         raise ValueError(f"Unknown model: {name}")
     model.to(device).eval()

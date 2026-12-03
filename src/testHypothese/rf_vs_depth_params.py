@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.stats import pearsonr, rankdata, spearmanr, t as student_t
+from scipy.stats import mannwhitneyu, pearsonr, rankdata, spearmanr, t as student_t
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 RANKS_CSV = ROOT_DIR / "results" / "ranks.csv"
@@ -33,9 +33,11 @@ MODEL_META: dict[str, dict[str, object]] = {
     "resnet50":      {"family": "resnet",    "recipe": "tv1",    "depth": 50,  "params_M": 25.56, "paper_rf": 427},
     "resnet101":     {"family": "resnet",    "recipe": "tv1",    "depth": 101, "params_M": 44.55, "paper_rf": 971},
     "resnet152":     {"family": "resnet",    "recipe": "tv1",    "depth": 152, "params_M": 60.19, "paper_rf": 1451},
-    "inception_v3":  {"family": "inception", "recipe": "tv1",    "depth": 48,  "params_M": 27.16, "paper_rf": 1311},
-    "unireplknet_t": {"family": "large_k",   "recipe": "modern", "depth": 31,  "params_M": 31.69, "paper_rf": np.nan},
-    "replknet31b":   {"family": "large_k",   "recipe": "modern", "depth": 31,  "params_M": 79.86, "paper_rf": np.nan},
+    "inception_v3":        {"family": "inception", "recipe": "tv1",    "depth": 48,  "params_M": 27.16, "paper_rf": 1311},
+    "resnet50.a1_in1k":    {"family": "resnet",    "recipe": "modern", "depth": 50,  "params_M": 25.56, "paper_rf": 427},
+    "convnext_tiny.fb_in1k":{"family": "large_k",  "recipe": "modern", "depth": 28,  "params_M": 28.59, "paper_rf": np.nan},
+    "unireplknet_t":       {"family": "large_k",   "recipe": "modern", "depth": 31,  "params_M": 31.69, "paper_rf": np.nan},
+    "replknet31b":         {"family": "large_k",   "recipe": "modern", "depth": 31,  "params_M": 79.86, "paper_rf": np.nan},
 }
 
 FAMILY_COLORS = {
@@ -59,6 +61,7 @@ def load_merged_data(ranks_csv: Path = RANKS_CSV, erf_csv: Path = ERF_CSV) -> pd
     meta = pd.DataFrame.from_dict(MODEL_META, orient="index").reset_index().rename(columns={"index": "model"})
     df = mrr.merge(erf, on="model", how="inner").merge(meta, on="model", how="inner")
     df["log_params"] = np.log10(df["params_M"])
+    df["is_modern"] = (df["recipe"] == "modern").astype(int)
     return df
 
 
@@ -221,11 +224,73 @@ def plot_partial_summary(df: pd.DataFrame, out_dir: Path) -> None:
     plt.close(fig)
 
 
+def test_h3_recipe_and_rf_vs_erf(df: pd.DataFrame, out_dir: Path) -> None:
+    print("\n=== HYPOTHÈSE 3 : Impact de la recette d'entraînement (tv1 vs modern) & RF vs ERF ===")
+    tv1 = df[df["is_modern"] == 0]
+    mod = df[df["is_modern"] == 1]
+
+    for col, label in (("shape_mrr", "Shape-Sens"), ("texture_mrr", "Texture-Sens"), ("shape_pref", "Shape-Pref")):
+        r_p, p_p = pearsonr(df["is_modern"], df[col])
+        r_s, p_s = spearmanr(df["is_modern"], df[col])
+        _, p_u = mannwhitneyu(mod[col], tv1[col], alternative="two-sided")
+        print(
+            f"  Recette -> {label:<12}: tv1={tv1[col].mean():.4f} vs modern={mod[col].mean():.4f} "
+            f"| Pearson r={r_p:+.3f} (p={p_p:.2e}) | Spearman rho={r_s:+.3f} (p={p_s:.2e}) | MW-U p={p_u:.2e}"
+        )
+
+    print("\n-- Corrélations partielles sur TOUS les modèles (n=18, en contrôlant la recette) --")
+    for col, ctrls in (
+        ("is_modern",  ["erf_r90_px", "depth", "params_M"]),
+        ("erf_r90_px", ["is_modern", "depth", "params_M"]),
+        ("erf_r50_px", ["is_modern", "depth", "params_M"]),
+        ("paper_rf",   ["is_modern", "depth", "params_M"]),
+    ):
+        rs, ps = partial_spearman(df, col, "shape_mrr", ctrls)
+        rt, pt = partial_spearman(df, col, "texture_mrr", ctrls)
+        print(f"  Partial {col:<10} | {','.join(ctrls):<28} -> Shape: rho={rs:+.3f} (p={ps:.2e}) | Texture: rho={rt:+.3f} (p={pt:.2e})")
+
+    # Plot: left = recipe vs large-kernel breakdown, right = ERF vs Shape-Sens by recipe
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.0), dpi=150)
+
+    order = ["resnet50", "resnet50.a1_in1k", "replknet31b", "convnext_tiny.fb_in1k", "unireplknet_t"]
+    sub = df.set_index("model").loc[order].reset_index()
+    x = np.arange(len(sub))
+    w = 0.35
+    ax1.bar(x - w / 2, sub["shape_mrr"], width=w, label="Shape-Sens", color="#1f77b4")
+    ax1.bar(x + w / 2, sub["texture_mrr"], width=w, label="Texture-Sens", color="#ff7f0e")
+    ax1.axvline(0.5, color="gray", linestyle="--", linewidth=1.0)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(["ResNet-50\n(tv1, 3×3)", "ResNet-50\n(A1, 3×3)", "RepLKNet-31B\n(mod, 31×31)", "ConvNeXt-T\n(mod, 7×7)", "UniRepLKNet-T\n(mod, 13×13)"], fontsize=8)
+    ax1.set_ylim(0, 0.98)
+    ax1.set_ylabel("MRR")
+    ax1.set_title("Effet recette (tv1 → A1) vs grands noyaux")
+    ax1.grid(True, axis="y", linestyle=":", alpha=0.45)
+    ax1.legend(fontsize=8.5)
+
+    for rec, color, marker, lbl in (("tv1", "#1f77b4", "o", "Recette tv1 (n=14)"), ("modern", "#e377c2", "s", "Recette moderne (n=4)")):
+        grp = df[df["recipe"] == rec]
+        ax2.scatter(grp["erf_r90_px"], grp["shape_mrr"], color=color, marker=marker, s=85, label=lbl, edgecolors="white", zorder=3)
+    for _, r in df.iterrows():
+        if r["model"] in {"bagnet9", "bagnet33", "vgg11_bn", "vgg19_bn", "resnet50", "resnet152", "inception_v3", "resnet50.a1_in1k", "convnext_tiny.fb_in1k", "replknet31b", "unireplknet_t"}:
+            ax2.annotate(r["model"], (r["erf_r90_px"], r["shape_mrr"]), xytext=(4, 3), textcoords="offset points", fontsize=7.5)
+    ax2.set_xlabel("ERF r90 (px)")
+    ax2.set_ylabel("Shape-Sens (MRR)")
+    ax2.set_ylim(0, 0.96)
+    ax2.set_title("ERF r90 vs Shape-Sens : séparation par recette")
+    ax2.grid(True, linestyle=":", alpha=0.45)
+    ax2.legend(fontsize=8.5, loc="lower right")
+
+    fig.tight_layout()
+    fig.savefig(out_dir / "h3_recipe_and_rf_vs_erf.png")
+    plt.close(fig)
+
+
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     df = load_merged_data()
     test_h1_depth_rf_erf(df, FIG_DIR)
     test_h2_iso_params(df, FIG_DIR)
+    test_h3_recipe_and_rf_vs_erf(df, FIG_DIR)
     plot_partial_summary(df, FIG_DIR)
     print(f"\nFigures sauvegardées dans : {FIG_DIR}")
 

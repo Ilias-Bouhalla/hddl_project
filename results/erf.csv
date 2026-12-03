@@ -15,3 +15,5 @@ resnet101,59.14,100.40,100
 inception_v3,64.65,97.58,100
 replknet31b,60.33,103.11,100
 unireplknet_t,51.24,100.54,100
+resnet50.a1_in1k,55.69,95.03,100
+convnext_tiny.fb_in1k,59.97,103.07,100
