@@ -1,3 +1,5 @@
+import contextlib
+import io
 import sys
 from pathlib import Path
 
@@ -29,15 +31,17 @@ def _load_state_dict(path):
 
 def _replknet31b():
     # create_RepLKNet31B impose use_sync_bn=True
-    model = RepLKNet(large_kernel_sizes=[31, 29, 27, 13], layers=[2, 2, 18, 2],
-                     channels=[128, 256, 512, 1024], drop_path_rate=0.0,
-                     small_kernel=5, use_sync_bn=False)
+    with contextlib.redirect_stdout(io.StringIO()):
+        model = RepLKNet(large_kernel_sizes=[31, 29, 27, 13], layers=[2, 2, 18, 2],
+                         channels=[128, 256, 512, 1024], drop_path_rate=0.0,
+                         small_kernel=5, use_sync_bn=False)
     model.load_state_dict(_load_state_dict(CKPT_DIR / "RepLKNet-31B_ImageNet-1K_224.pth"), strict=True)
     return model
 
 
 def _unireplknet_t():
-    model = unireplknet_t()
+    with contextlib.redirect_stdout(io.StringIO()):
+        model = unireplknet_t()
     model.load_state_dict(_load_state_dict(CKPT_DIR / "unireplknet_t_in1k_224_acc83.21.pth"), strict=True)
     return model
 
