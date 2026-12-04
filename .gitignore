@@ -9,20 +9,24 @@ wheels/
 # Virtual environments
 .venv
 
-
 # Personal and local
 local_test/
 scratch/
-
 
 # caches et artefacts locaux du volet C
 .cache/
 results/figures/
 
-# artefacts LaTeX
+# LaTeX build artifacts
 *.aux
 *.log
-*.fls
-*.fdb_latexmk
 *.out
 *.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Pytorch checkpoints
+*.pth
