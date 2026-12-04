@@ -30,3 +30,4 @@ results/figures/
 
 # Pytorch checkpoints
 *.pth
+checkpoints/

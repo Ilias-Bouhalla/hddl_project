@@ -17,8 +17,8 @@ RB_DIR = ROOT_DIR / "third_party" / "refined-bias" / "refined_bias"
 if str(RB_DIR) not in sys.path:
     sys.path.insert(0, str(RB_DIR))
 
-from utils import load_dataset, set_class_mappings
 from models.model_zoo import NormalizedModel
+from utils import load_dataset, set_class_mappings
 
 try:
     from src.model_interface import LARGE_KERNEL_MODELS, get_model
