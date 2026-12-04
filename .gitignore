@@ -15,7 +15,7 @@ scratch/
 
 # caches et artefacts locaux du volet C
 .cache/
-results/figures/
+results/
 
 # LaTeX build artifacts
 *.aux
