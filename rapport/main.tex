@@ -2,7 +2,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[provide=*,french]{babel}
-\usepackage[margin=1.9cm,top=1.7cm,bottom=1.7cm]{geometry}
+\usepackage[margin=1.65cm,top=1.4cm,bottom=1.4cm]{geometry}
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -40,7 +40,7 @@ Pour garantir la reproductibilité et éviter tout biais d'interprétation, le p
 \begin{enumerate}
     \item \textbf{Évaluation découplée sur 21 CNN ImageNet-1K} (\gh{src/evaluation_pipeline.py}{evaluation\_pipeline.py}). Nous avons reproduit les 14 CNN classiques du papier de référence (\texttt{BagNet}, \texttt{AlexNet}, \texttt{VGG}, \texttt{ResNet}, \texttt{InceptionV3}) et ajouté 7 architectures plus récentes ou \textit{depthwise} (\texttt{MobileNetV2/V3}, \texttt{Xception}, \texttt{ResNet-50 A1}, \texttt{ConvNeXt-Tiny}, \texttt{RepLKNet-31B}, \texttt{UniRepLKNet-T}), toutes entraînées uniquement sur ImageNet-1K et évaluées en $224{\times}224$ px. Les sensibilités \texttt{Shape-Sens} et \texttt{Texture-Sens} sont mesurées par \textit{Mean Reciprocal Rank} ($\text{MRR} = \frac{1}{N}\sum 1/r_i$) sur $3\,000$ images de contours et $3\,000$ mosaïques de texture ($126\,000$ prédictions enregistrées dans \gh{results/ranks.csv}{ranks.csv}).
     \item \textbf{Mesure du champ réceptif effectif (ERF)} (\gh{src/erf.py}{erf.py}). Le RF théorique dépassant déjà $224$ px dès \texttt{ResNet-50}, nous mesurons l'ERF~\cite{luo2016understanding} par rétropropagation du gradient depuis le neurone central de la dernière carte de caractéristiques sur 100 images fixes (\gh{results/erf_images.csv}{erf\_images.csv}), résumé par les rayons $r_{50}$ et $r_{90}$ contenant $50\,\%$ et $90\,\%$ de la masse du gradient.
-    \item \textbf{Contrôles statistiques} (\gh{src/meta.py}{meta.py}, \gh{src/analysis.py}{analysis.py}). Chaque modèle est caractérisé automatiquement (paramètres, type de convolution, noyau maximal, précision \texttt{top1} publiée). Trois garde-fous sont appliqués avant toute conclusion : (i) corrélation de Spearman partielle en contrôlant profondeur, paramètres puis précision \texttt{top1} ; (ii) décomposition de \texttt{Texture-Sens} par taille de grille ($4{\times}4$ à $32{\times}32$) pour détecter un éventuel artefact de découpage sur les petits patchs ; (iii) intervalles de confiance à $95\,\%$ par bootstrap sur les classes (et non seulement sur les images), le benchmark ne comptant que 10 classes par indice.
+    \item \textbf{Contrôles statistiques et explicabilité} (\gh{src/meta.py}{meta.py}, \gh{src/analysis.py}{analysis.py}, \gh{src/testHypothese/rf_vs_depth_params.py}{rf\_vs\_depth\_params.py}). Chaque modèle est caractérisé (paramètres, profondeur, type de convolution, noyau maximal, précision \texttt{top1}). Quatre garde-fous sont appliqués : (i) corrélations de Spearman partielles contrôlant profondeur, paramètres, recette et \texttt{top1} (plus comparaisons iso-paramètres et iso-accuracy) ; (ii) décomposition de \texttt{Texture-Sens} par taille de grille ($4{\times}4$ à $32{\times}32$) ; (iii) IC à $95\,\%$ par bootstrap sur les 10 classes par indice ; (iv) \texttt{Grad-CAM} et décalage de la forme vers le bord (\gh{src/testHypothese/shift_border_test.py}{shift\_border\_test.py}).
 \end{enumerate}
 
 \section{Résultats et enseignements}
@@ -69,17 +69,19 @@ Modèle & Recette & Top-1 & ERF $r_{50}$ (px) & Shape-Sens & Texture-Sens & Biai
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.92\linewidth]{../results/figures/fig1_erf_vs_sensibilites.png}
-\vspace{-4pt}
-\caption{ERF effectif ($r_{50}$) face à \texttt{Shape-Sens} et \texttt{Texture-Sens} sur les 21 CNN, comparés au RF théorique de~\cite{kim2026refinedbias} (gris). Les CNN modernes (violet) n'ont pas un ERF plus grand que \texttt{ResNet-50}, mais dominent nettement en forme.}
+\includegraphics[width=0.90\linewidth]{../results/figures/hypotheses/h3_recipe_and_rf_vs_erf.png}
+\vspace{-5pt}
+\caption{Gauche : décomposition recette (\texttt{tv1} $\to$ \texttt{A1}) vs grands noyaux (\texttt{RepLKNet}, \texttt{ConvNeXt}, \texttt{UniRepLKNet}). Droite : ERF $r_{90}$ face à \texttt{Shape-Sens} sur les 21 CNN selon la recette : les CNN modernes n'ont pas un ERF plus grand que \texttt{ResNet-50}, mais dominent nettement en forme.}
 \label{fig:erf}
 \end{figure}
 
 L'analyse conjointe des 21 modèles conduit à quatre enseignements clairs :
 
 \begin{itemize}
-    \item \textbf{La recette et la précision globale dominent l'ERF sur la forme.} À recette classique homogène (\texttt{tv1}), l'ERF corrèle bien mieux à \texttt{Shape-Sens} ($\rho = +0{,}86$) que la profondeur ou le nombre de paramètres. Mais dès que l'on inclut les CNN modernes, cet effet s'effondre : tous ont un ERF $r_{50}$ comparable à \texttt{ResNet-50} ($51$--$60$ px), alors que passer \texttt{ResNet-50} en recette moderne \texttt{A1} fait bondir la forme de $+22$ points, et les grands noyaux ajoutent encore $+6$ à $+9$ points. En contrôlant la précision \texttt{top1} sur les 21 modèles, le Spearman partiel $\text{ERF} \leftrightarrow \text{Shape-Sens}$ tombe à $+0{,}08$.
-    \item \textbf{L'ERF reste en revanche lié à la texture, hors artefact de grille.} Contrairement à la forme, l'anticorrélation entre ERF et \texttt{Texture-Sens} résiste au contrôle par \texttt{top1} ($\rho_{\text{partiel}} = -0{,}68$). De plus, cet effet est déjà net sur les grosses grilles $4{\times}4$ ($\rho_{\text{partiel}} = -0{,}63$) et s'atténue sur $32{\times}32$ ($-0{,}27$) : il ne s'agit donc pas d'un simple artefact mécanique des petits patchs.
+\setlength{\itemsep}{2pt}
+\setlength{\parskip}{0pt}
+    \item \textbf{Effets additifs : l'ERF domine à recette fixe, puis la recette et les grands noyaux prennent le relais.} En contrôlant recette, profondeur et paramètres sur les 21 CNN, l'ERF reste fortement corrélé (\texttt{ERF} $r_{50}$ partiel : $\rho = +0{,}81$ en forme, $-0{,}77$ en texture ; et à \texttt{top1} contrôlé, le RF théorique conserve $\rho = +0{,}92$ sur la préférence forme). Mais au-delà de \texttt{ResNet-18}, l'ERF sature en $224{\times}224$ ($r_{50} \approx 51$--$67$ px), si bien que sur les 21 modèles mélangés, $\text{ERF} \leftrightarrow \text{Shape-Sens}$ à \texttt{top1} contrôlé chute fortement ($\rho \approx +0{,}08$ à $+0{,}21$). Deux facteurs additifs expliquent alors le gain en forme : la recette moderne (\texttt{ResNet-50} \texttt{tv1} $\to$ \texttt{A1} : $+22{,}2$ pts sans agrandir l'ERF) et les \textbf{grands noyaux} ($+5{,}9$ à $+9{,}3$ pts au-dessus de \texttt{ResNet-50 A1}), alors que le \textit{depthwise} $3{\times}3$ seul (\texttt{MobileNetV2/V3}, \texttt{Xception}) ne suffit pas.
+    \item \textbf{L'ERF pilote la baisse de texture (hors artefact de grille) et la robustesse au bord.} Contrairement à la forme, l'anticorrélation $\text{ERF} \leftrightarrow \text{Texture-Sens}$ résiste au contrôle par \texttt{top1} ($\rho_{\text{partiel}} = -0{,}68$), y compris sur les grosses grilles $4{\times}4$ ($-0{,}63$ vs $-0{,}27$ sur $32{\times}32$), écartant un pur artefact de petits patchs. De plus, décaler la forme vers un coin (\texttt{shift\_border\_test.py}) fait tomber \texttt{ResNet-50} sous sa sensibilité texture ($0{,}410 < 0{,}568$), tandis que \texttt{RepLKNet-31B} et \texttt{UniRepLKNet-T} restent dominés par la forme.
     \item \textbf{Le bootstrap par classe impose de la prudence.} En rééchantillonnant les 10 classes de chaque indice, les intervalles de confiance sont environ $12\times$ plus larges qu'au niveau image. Seuls les \texttt{BagNet} apparaissent nettement biaisés texture, et seuls \texttt{ConvNeXt-Tiny}, \texttt{UniRepLKNet-T} et \texttt{InceptionV3} présentent un biais forme significatif ; \texttt{ResNet-50}, \texttt{ResNet-50 A1} et \texttt{RepLKNet-31B} restent dans la marge d'incertitude.
     \item \textbf{Vers une validation causale.} Les modèles pré-entraînés mêlant architecture et recette, un protocole d'entraînement contrôlé \textit{from scratch} (\texttt{MicroConvNeXt} sur 100 classes, noyaux $3{\times}3$ à $31{\times}31$ et branche dilatée) a été préparé dans \gh{src/train/train_causal.py}{train\_causal.py} pour séparer causalement grand noyau et grand champ réceptif.
 \end{itemize}
