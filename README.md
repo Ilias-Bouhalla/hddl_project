@@ -212,6 +212,29 @@ Testé dans `src/testHypothese/rf_vs_depth_params.py` (`test_h4_conv_type`, $n =
 
 ![Impact du type de convolution](results/figures/hypotheses/h4_conv_type_impact.png)
 
+#### 7. Contrôle à précision Top-1 équivalente (H5) & matrices de corrélation globales
+
+Pour vérifier que le biais forme/texture n'est pas un simple artefact du niveau de précision ImageNet-1K (`top1` issu de [`results/meta.csv`](results/meta.csv)), `test_h5_iso_accuracy` (`src/testHypothese/rf_vs_depth_params.py`) compare les modèles par tranches de Top-1 équivalente et calcule les corrélations partielles en contrôlant `top1` :
+
+* **À précision Top-1 équivalente (ou inversée), le RF / l'ERF pilote clairement le biais** :
+  * **~57–59 %** : `alexnet` (`56.55 %`, `r90=64.0`) est légèrement *moins* précis que `bagnet17` (`58.65 %`, `r90=7.1`), mais affiche **3.7× plus de `Shape-Sens`** (`0.362` vs `0.099`), **-23.8 pts de `Texture-Sens`** (`0.565` vs `0.803`) et `Shape-Pref` `0.390` vs `0.110`.
+  * **~70 %** : `resnet18` (`69.75 %`, `r90=102.5`) vs `vgg11_bn` (`70.37 %`, `r90=50.2`) → **+12.2 pts en forme**, **-16.8 pts en texture** (`Shape-Pref` `0.503` vs `0.381`).
+  * **~73.3 %** : `resnet34` (`73.30 %`, `r90=103.0`) vs `vgg16_bn` (`73.35 %`, `r90=62.5`) → exactement la même Top-1, mais **-10.4 pts en texture** (`Shape-Pref` `0.502` vs `0.453`).
+* **Corrélations partielles en contrôlant `top1` (recette `tv1` homogène)** :
+  * **`RF théorique | top1`** ($n = 14$) : **Shape $\rho = +0.798$** ($p = 1.1\times 10^{-3}$), **Texture $\rho = -0.866$** ($p = 1.3\times 10^{-4}$), **`Shape-Pref` $\rho = +0.923$** ($p = 7.0\times 10^{-6}$).
+  * À l'inverse, **`top1 | RF théorique`** devient **non significatif** (`Shape` $p = 0.17$, `Texture` $p = 0.08$, `Shape-Pref` $\rho = -0.068, p = 0.82$).
+  * **`ERF r50 | top1`** ($n = 16$) reste significatif sur **`Texture-Sens`** ($\rho = -0.647, p = 9.1\times 10^{-3}$) et **`Shape-Pref`** ($\rho = +0.667, p = 6.6\times 10^{-3}$). Une fois l'ERF saturé (`> 95 px`), la hausse de `top1` (via capacité ou recette moderne) continue surtout à augmenter `Shape-Sens` sans réduire `Texture-Sens`.
+
+![Biais Forme/Texture à précision Top-1 équivalente](results/figures/hypotheses/h5_iso_accuracy_rf_erf.png)
+
+##### Matrices de corrélation globales (Spearman $\rho$, $n = 21$)
+
+Les deux matrices ci-dessous synthétisent l'ensemble des corrélations entre tous les facteurs architecturaux/d'entraînement (`RF théorique`, `ERF r50/r90`, `Top-1`, `Recette moderne`, `Grands noyaux`, `Depthwise`, `Profondeur`, `Paramètres`) et respectivement le **biais de forme** (`Shape-Sens` / `Shape-Bias`) et le **biais de texture** (`Texture-Sens` / `Texture-Bias`, avec `*` $p<0.05$, `**` $p<0.01$, `***` $p<0.001$) :
+
+| Matrice de corrélation — Forme (`Shape-Sens` / `Shape-Bias`) | Matrice de corrélation — Texture (`Texture-Sens` / `Texture-Bias`) |
+| :---: | :---: |
+| ![Matrice de corrélation Shape](results/figures/hypotheses/corr_matrix_shape.png) | ![Matrice de corrélation Texture](results/figures/hypotheses/corr_matrix_texture.png) |
+
 
 ### II. À recette d'entraînement comparable, les CNN à grands noyaux (`RepLKNet`, `UniRepLKNet`, `ConvNeXt`) ont une `Shape-Sens` plus élevée que `ResNet-50`
 
