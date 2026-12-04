@@ -17,7 +17,6 @@ scratch/
 
 # caches et artefacts locaux du volet C
 .cache/
-results/fake/
 results/figures/
 
 # artefacts LaTeX

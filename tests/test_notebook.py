@@ -1,7 +1,7 @@
-import os
 from pathlib import Path
 
 import matplotlib
+import pytest
 
 matplotlib.use("Agg")
 
@@ -12,6 +12,11 @@ FIGURES = [
     "fig2_texture_sens_par_grille.png",
     "fig3_sensibilites_et_ic.png",
 ]
+
+
+def _has_real_results() -> bool:
+    res = ROOT / "results"
+    return (res / "ranks.csv").exists() and (res / "erf.csv").exists()
 
 
 def _run_cells() -> list[str]:
@@ -31,11 +36,13 @@ def _run_cells() -> list[str]:
     return erreurs
 
 
+@pytest.mark.skipif(not _has_real_results(), reason="ranks.csv / erf.csv absents dans results/")
 def test_le_notebook_s_execute_debout_en_bout() -> None:
     erreurs = _run_cells()
     assert not erreurs, "\n".join(erreurs)
 
 
+@pytest.mark.skipif(not _has_real_results(), reason="ranks.csv / erf.csv absents dans results/")
 def test_le_notebook_produit_les_trois_figures() -> None:
     for nom in FIGURES:
         chemin = ROOT / "results" / "figures" / nom
