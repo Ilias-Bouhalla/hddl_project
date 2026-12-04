@@ -1,101 +1,97 @@
 \documentclass[a4paper,10pt]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[french]{babel}
-\usepackage[margin=2.2cm]{geometry}
+\usepackage[provide=*,french]{babel}
+\usepackage[margin=1.9cm,top=1.7cm,bottom=1.7cm]{geometry}
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage[colorlinks=true, linkcolor=blue!55!black, citecolor=blue!55!black, urlcolor=blue!65!black]{hyperref}
+\usepackage{titlesec}
 
-\title{\textbf{Do CNNs rely on texture rather than shape?}\\
-\large Étude du lien entre champ réceptif et biais de texture sous le cadre REFINED-BIAS}
-\author{}
-\date{}
+\titleformat{\section}{\large\bfseries\color{blue!35!black}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+
+\newcommand{\gh}[2]{\href{https://github.com/Ilias-Bouhalla/hddl_project/blob/main/#1}{\texttt{#2}}}
 
 \begin{document}
-\maketitle
+\sloppy
 
-\section{Contexte et objectif}
+\begin{center}
+    {\LARGE\bfseries\color{blue!35!black} Do CNNs Rely on Texture Rather Than Shape?}\\[4pt]
+    {\normalsize Champ réceptif effectif, recette d'entraînement et biais de texture sous REFINED-BIAS}\\[4pt]
+    {\small Code et notebooks reproductibles : \href{https://github.com/Ilias-Bouhalla/hddl_project}{\texttt{github.com/Ilias-Bouhalla/hddl\_project}}}
+\end{center}
+\vspace{2pt}
 
-Alors que le protocole \textit{cue-conflict} \cite{geirhos2019imagenet} concluait à un fort biais de texture des CNN entraînés sur ImageNet-1k, \textbf{REFINED-BIAS} \cite{kim2026refinedbias} montre que le transfert de style introduit des artefacts de séparabilité et que l'évaluation restreinte à 16 classes distord les prédictions. Les auteurs proposent un benchmark découplé composé de deux jeux de $3\,000$ images chacun — contours seuls (\texttt{refined\_bias\_shape}, 10 classes) et mosaïques de patchs mélangés (\texttt{refined\_bias\_texture}, 10 classes, grilles $4{\times}4$ à $32{\times}32$) — évalués sur l'espace complet des $1\,000$ classes ImageNet-1k.
+\section{Introduction et contexte}
 
-Dans ce projet, nous reprenons le cadre expérimental de \cite{kim2026refinedbias} afin d'étudier systématiquement la relation entre la taille du \textbf{champ réceptif} (RF théorique puis effectif \cite{luo2016understanding}) et la sensibilité forme/texture des CNN, avant de l'étendre aux architectures modernes à grands noyaux.
+Comprendre si les réseaux de neurones convolutifs (CNN) reconnaissent les objets à partir de leur silhouette globale (la \textit{forme}) ou de motifs locaux répétés (la \textit{texture}) est un enjeu central de robustesse en vision par ordinateur. En 2019, Geirhos et al.~\cite{geirhos2019imagenet} ont popularisé l'idée d'un fort biais de texture à l'aide du protocole \textit{cue-conflict}, qui superpose par transfert de style la texture d'une classe sur la forme d'une autre : dans ce cadre, un \texttt{ResNet-50} entraîné sur ImageNet n'atteint qu'un biais de forme de $22\,\%$.
 
-\section{Protocole et métriques}
+En 2026, Kim et al.~\cite{kim2026refinedbias} remettent en cause cette conclusion avec le benchmark \textbf{REFINED-BIAS}. En éliminant le transfert de style et en évaluant séparément la forme (contours seuls) et la texture (mosaïques de patchs mélangés) sur les $1\,000$ classes d'ImageNet, le même \texttt{ResNet-50} se révèle quasiment équilibré. Les auteurs observent alors, sur 14 architectures classiques, une corrélation marquée entre la taille du champ réceptif (RF) et la sensibilité à la forme. Cependant, cette étude ne couvre aucun CNN moderne (ConvNeXt, grands noyaux), s'appuie sur un RF théorique qui sature rapidement au-delà de la taille d'image, et n'isole pas l'effet de la précision globale ni de la recette d'entraînement.
 
-Chaque modèle est évalué en résolution $224{\times}224$ (\texttt{Resize(256)} + \texttt{CenterCrop(224)}) avec sa normalisation ImageNet native. Pour chaque image $i$, on relève le rang $r_i \in \{1, \dots, 1000\}$ de la vraie classe dans le vecteur de probabilités complet. Les sensibilités sont mesurées par \textit{Mean Reciprocal Rank} (MRR), qui pénalise moins une erreur proche du top-1 (rang 2 $\rightarrow 0.5$ contre $0.0$ en top-1) :
-\begin{gather*}
-\text{Shape-Sens} = \frac{1}{N}\sum_{i=1}^{N}\frac{1}{r_{\text{shape},i}}, \qquad
-\text{Texture-Sens} = \frac{1}{N}\sum_{i=1}^{N}\frac{1}{r_{\text{texture},i}}, \\
-\text{Shape-Pref} = \frac{\text{Shape-Sens}}{\text{Shape-Sens}+\text{Texture-Sens}}.
-\end{gather*}
-Le rang de chaque image est enregistré dans \texttt{results/ranks.csv} ($6\,000$ lignes par modèle, $84\,000$ lignes au total pour les 14 CNN de référence du papier \cite{kim2026refinedbias, brendel2019approximating, he2016deep}).
+L'objectif de ce projet est de répondre à une question précise : \textbf{lorsqu'on intègre des CNN modernes et qu'on contrôle les facteurs confondants, la taille du champ réceptif effectif explique-t-elle réellement la sensibilité à la forme et à la texture ?}
 
-\section{Premiers résultats et validation}
+\section{Plan d'expérience}
 
-La pipeline reproduit au dix-millième près la référence \texttt{ResNet-50} (torchvision V1) publiée dans \cite{kim2026refinedbias} : $\text{Shape-Sens} = 0.5630$ et $\text{Texture-Sens} = 0.5684$ ($\text{Shape-Pref} = 0.4976$). Le tableau~\ref{tab:mrr} synthétise les scores des 14 CNN évalués et la figure~\ref{fig:rf} illustre leur corrélation avec le champ réceptif théorique.
+Pour garantir la reproductibilité et éviter tout biais d'interprétation, le protocole s'articule en trois étapes reliées par des contrats de données vérifiés automatiquement (\gh{src/validate_contracts.py}{validate\_contracts.py}) :
 
-\begin{table}[h]
+\begin{enumerate}
+    \item \textbf{Évaluation découplée sur 21 CNN ImageNet-1K} (\gh{src/evaluation_pipeline.py}{evaluation\_pipeline.py}). Nous avons reproduit les 14 CNN classiques du papier de référence (\texttt{BagNet}, \texttt{AlexNet}, \texttt{VGG}, \texttt{ResNet}, \texttt{InceptionV3}) et ajouté 7 architectures plus récentes ou \textit{depthwise} (\texttt{MobileNetV2/V3}, \texttt{Xception}, \texttt{ResNet-50 A1}, \texttt{ConvNeXt-Tiny}, \texttt{RepLKNet-31B}, \texttt{UniRepLKNet-T}), toutes entraînées uniquement sur ImageNet-1K et évaluées en $224{\times}224$ px. Les sensibilités \texttt{Shape-Sens} et \texttt{Texture-Sens} sont mesurées par \textit{Mean Reciprocal Rank} ($\text{MRR} = \frac{1}{N}\sum 1/r_i$) sur $3\,000$ images de contours et $3\,000$ mosaïques de texture ($126\,000$ prédictions enregistrées dans \gh{results/ranks.csv}{ranks.csv}).
+    \item \textbf{Mesure du champ réceptif effectif (ERF)} (\gh{src/erf.py}{erf.py}). Le RF théorique dépassant déjà $224$ px dès \texttt{ResNet-50}, nous mesurons l'ERF~\cite{luo2016understanding} par rétropropagation du gradient depuis le neurone central de la dernière carte de caractéristiques sur 100 images fixes (\gh{results/erf_images.csv}{erf\_images.csv}), résumé par les rayons $r_{50}$ et $r_{90}$ contenant $50\,\%$ et $90\,\%$ de la masse du gradient.
+    \item \textbf{Contrôles statistiques} (\gh{src/meta.py}{meta.py}, \gh{src/analysis.py}{analysis.py}). Chaque modèle est caractérisé automatiquement (paramètres, type de convolution, noyau maximal, précision \texttt{top1} publiée). Trois garde-fous sont appliqués avant toute conclusion : (i) corrélation de Spearman partielle en contrôlant profondeur, paramètres puis précision \texttt{top1} ; (ii) décomposition de \texttt{Texture-Sens} par taille de grille ($4{\times}4$ à $32{\times}32$) pour détecter un éventuel artefact de découpage sur les petits patchs ; (iii) intervalles de confiance à $95\,\%$ par bootstrap sur les classes (et non seulement sur les images), le benchmark ne comptant que 10 classes par indice.
+\end{enumerate}
+
+\section{Résultats et enseignements}
+
+La chaîne d'évaluation reproduit à l'identique la référence \texttt{ResNet-50} (\textit{torchvision} V1) publiée dans~\cite{kim2026refinedbias} ($\text{Shape-Sens} = 0{,}563$, $\text{Texture-Sens} = 0{,}568$). Le tableau~\ref{tab:synthese} présente les architectures les plus représentatives, et la figure~\ref{fig:erf} compare l'ERF mesuré aux sensibilités sur l'ensemble des 21 modèles (analyse complète dans \gh{notebooks/analyse_volet_c_reel.ipynb}{analyse\_volet\_c\_reel.ipynb}).
+
+\begin{table}[ht]
 \centering
 \small
-\begin{tabular}{lcccc|lcccc}
+\begin{tabular}{llccccc}
 \toprule
-Modèle & RF (px) & Shape & Texture & S-Pref & Modèle & RF (px) & Shape & Texture & S-Pref \\
+Modèle & Recette & Top-1 & ERF $r_{50}$ (px) & Shape-Sens & Texture-Sens & Biais net (IC 95\,\% classe) \\
 \midrule
-BagNet-9   & 9    & 0.0518 & 0.7196 & 0.067 & VGG-16-BN   & 212  & 0.5535 & 0.6673 & 0.453 \\
-BagNet-17  & 17   & 0.0988 & 0.8033 & 0.110 & VGG-19-BN   & 268  & 0.6130 & 0.6161 & 0.499 \\
-BagNet-33  & 33   & 0.2438 & 0.8026 & 0.233 & ResNet-18   & 435  & 0.5741 & 0.5675 & 0.503 \\
-AlexNet    & 167  & 0.3619 & 0.5648 & 0.391 & ResNet-34   & 899  & 0.5680 & 0.5637 & 0.502 \\
-VGG-11-BN  & 150  & 0.4523 & 0.7358 & 0.381 & ResNet-50   & 427  & 0.5630 & 0.5684 & 0.498 \\
-VGG-16     & 212  & 0.4776 & 0.6337 & 0.430 & ResNet-101  & 971  & 0.6590 & 0.5303 & 0.554 \\
-           &      &        &        &       & ResNet-152  & 1451 & 0.6379 & 0.5180 & 0.552 \\
-           &      &        &        &       & InceptionV3 & 1311 & 0.6762 & 0.4880 & 0.581 \\
+\texttt{bagnet9} & classique & 0,464 & 2,3 & 0,052 & 0,720 & Texture ($[-0{,}80, -0{,}53]$) \\
+\texttt{resnet50} & classique & 0,762 & 59,2 & 0,563 & 0,568 & Équilibré ($[-0{,}20, +0{,}19]$) \\
+\texttt{inception\_v3} & classique & 0,775 & 64,7 & 0,676 & 0,488 & Forme ($[+0{,}02, +0{,}39]$) \\
+\texttt{resnet50.a1\_in1k} & moderne & 0,804 & 55,7 & 0,785 & 0,687 & Indéterminé ($[-0{,}02, +0{,}22]$) \\
+\texttt{replknet31b} & moderne & 0,835 & 60,3 & 0,844 & 0,721 & Indéterminé ($[-0{,}00, +0{,}23]$) \\
+\texttt{convnext\_tiny.fb} & moderne & 0,821 & 60,0 & 0,856 & 0,713 & Forme ($[+0{,}04, +0{,}25]$) \\
+\texttt{unireplknet\_t} & moderne & 0,832 & 51,2 & 0,878 & 0,628 & Forme ($[+0{,}15, +0{,}36]$) \\
 \bottomrule
 \end{tabular}
-\caption{Scores MRR (\texttt{Shape-Sens}, \texttt{Texture-Sens}) et préférence forme (\texttt{S-Pref}) mesurés sur les 14 CNN du papier REFINED-BIAS ($6\,000$ images/modèle).}
-\label{tab:mrr}
+\caption{Synthèse des modèles clés parmi les 21 CNN évalués. Le biais net indique si $0$ est exclu de l'IC 95\,\% de $\text{Shape-Sens} - \text{Texture-Sens}$ au niveau classe.}
+\label{tab:synthese}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
-\includegraphics[width=\linewidth]{../doc/illustration/ranks/02_mrr_by_model_and_rf.png}
-\caption{Comparaison des scores MRR par modèle (gauche) et corrélation de Spearman entre champ réceptif théorique et sensibilité forme/texture (droite).}
-\label{fig:rf}
+\includegraphics[width=0.92\linewidth]{../results/figures/fig1_erf_vs_sensibilites.png}
+\vspace{-4pt}
+\caption{ERF effectif ($r_{50}$) face à \texttt{Shape-Sens} et \texttt{Texture-Sens} sur les 21 CNN, comparés au RF théorique de~\cite{kim2026refinedbias} (gris). Les CNN modernes (violet) n'ont pas un ERF plus grand que \texttt{ResNet-50}, mais dominent nettement en forme.}
+\label{fig:erf}
 \end{figure}
 
-\textbf{Premières conclusions.} Ces résultats confirment pleinement les conclusions de \cite{kim2026refinedbias} :
-\begin{enumerate}
-    \item \textbf{Absence de biais texture marqué sur ResNet-50} : contrairement au \textit{cue-conflict}, \texttt{ResNet-50} est quasiment équilibré ($\text{Shape-Pref} \approx 0.50$), tandis que les modèles plus profonds (\texttt{ResNet-101/152}, \texttt{InceptionV3}) penchent vers la forme ($0.55$--$0.58$).
-    \item \textbf{Forte corrélation avec le champ réceptif} : la taille du RF théorique est fortement corrélée positivement à \texttt{Shape-Sens} ($\rho = 0.95$, $p = 1.9\times 10^{-7}$) et négativement à \texttt{Texture-Sens} ($\rho = -0.90$, $p = 1.0\times 10^{-5}$). Les \texttt{BagNet} (RF borné à $9$--$33$~px) illustrent le cas extrême ($\text{Shape-Sens} \le 0.24$, $\text{Texture-Sens} \ge 0.72$).
-\end{enumerate}
-La suite du projet portera sur la mesure du champ réceptif \textit{effectif} (ERF \cite{luo2016understanding}) et l'extension de cette analyse aux CNN modernes (ConvNeXt, grands noyaux).
+L'analyse conjointe des 21 modèles conduit à quatre enseignements clairs :
 
-\begin{thebibliography}{9}
-\bibitem{geirhos2019imagenet}
-R.~Geirhos, P.~Rubisch, C.~Michaelis, M.~Bethge, F.~A.~Wichmann et W.~Brendel,
-\textit{ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness},
-ICLR, 2019 (arXiv:1811.12231).
+\begin{itemize}
+    \item \textbf{La recette et la précision globale dominent l'ERF sur la forme.} À recette classique homogène (\texttt{tv1}), l'ERF corrèle bien mieux à \texttt{Shape-Sens} ($\rho = +0{,}86$) que la profondeur ou le nombre de paramètres. Mais dès que l'on inclut les CNN modernes, cet effet s'effondre : tous ont un ERF $r_{50}$ comparable à \texttt{ResNet-50} ($51$--$60$ px), alors que passer \texttt{ResNet-50} en recette moderne \texttt{A1} fait bondir la forme de $+22$ points, et les grands noyaux ajoutent encore $+6$ à $+9$ points. En contrôlant la précision \texttt{top1} sur les 21 modèles, le Spearman partiel $\text{ERF} \leftrightarrow \text{Shape-Sens}$ tombe à $+0{,}08$.
+    \item \textbf{L'ERF reste en revanche lié à la texture, hors artefact de grille.} Contrairement à la forme, l'anticorrélation entre ERF et \texttt{Texture-Sens} résiste au contrôle par \texttt{top1} ($\rho_{\text{partiel}} = -0{,}68$). De plus, cet effet est déjà net sur les grosses grilles $4{\times}4$ ($\rho_{\text{partiel}} = -0{,}63$) et s'atténue sur $32{\times}32$ ($-0{,}27$) : il ne s'agit donc pas d'un simple artefact mécanique des petits patchs.
+    \item \textbf{Le bootstrap par classe impose de la prudence.} En rééchantillonnant les 10 classes de chaque indice, les intervalles de confiance sont environ $12\times$ plus larges qu'au niveau image. Seuls les \texttt{BagNet} apparaissent nettement biaisés texture, et seuls \texttt{ConvNeXt-Tiny}, \texttt{UniRepLKNet-T} et \texttt{InceptionV3} présentent un biais forme significatif ; \texttt{ResNet-50}, \texttt{ResNet-50 A1} et \texttt{RepLKNet-31B} restent dans la marge d'incertitude.
+    \item \textbf{Vers une validation causale.} Les modèles pré-entraînés mêlant architecture et recette, un protocole d'entraînement contrôlé \textit{from scratch} (\texttt{MicroConvNeXt} sur 100 classes, noyaux $3{\times}3$ à $31{\times}31$ et branche dilatée) a été préparé dans \gh{src/train/train_causal.py}{train\_causal.py} pour séparer causalement grand noyau et grand champ réceptif.
+\end{itemize}
 
-\bibitem{kim2026refinedbias}
-P.~Kim et al.,
-\textit{On the Reliability of Cue Conflict and Beyond (REFINED-BIAS)},
-2026 (arXiv:2603.10834).
-
-\bibitem{luo2016understanding}
-W.~Luo, Y.~Li, R.~Urtasun et R.~Zemel,
-\textit{Understanding the Effective Receptive Field in Deep Convolutional Neural Networks},
-NeurIPS, 2016.
-
-\bibitem{brendel2019approximating}
-W.~Brendel et M.~Bethge,
-\textit{Approximating CNNs with Bag-of-local-Features models works surprisingly well on ImageNet},
-ICLR, 2019.
-
-\bibitem{he2016deep}
-K.~He, X.~Zhang, S.~Ren et J.~Sun,
-\textit{Deep Residual Learning for Image Recognition},
-CVPR, 2016.
+\begingroup
+\footnotesize
+\begin{thebibliography}{3}
+\setlength{\itemsep}{1pt}
+\bibitem{geirhos2019imagenet} R.~Geirhos et al., \textit{ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness}, ICLR 2019.
+\bibitem{kim2026refinedbias} P.~Kim et al., \textit{On the Reliability of Cue Conflict and Beyond (REFINED-BIAS)}, arXiv:2603.10834, 2026.
+\bibitem{luo2016understanding} W.~Luo et al., \textit{Understanding the Effective Receptive Field in Deep Convolutional Neural Networks}, NeurIPS 2016.
 \end{thebibliography}
+\endgroup
 
 \end{document}
