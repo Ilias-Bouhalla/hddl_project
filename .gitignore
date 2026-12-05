@@ -28,3 +28,6 @@ scratch/
 # Pytorch checkpoints
 *.pth
 checkpoints/
+
+# data file
+data/
