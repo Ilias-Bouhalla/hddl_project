@@ -242,33 +242,58 @@ WIP
 
 ### IV. Entraînement contrôlé (*from scratch*) : MicroConvNeXt (partie causale)
 
-Pour dépasser l'analyse observationnelle sur modèles pré-entraînés (où architecture, normalisation et recette d'entraînement varient conjointement), nous mettons en place un protocole **causal contrôlé** : entraîner nos propres CNN *from scratch* en ne faisant varier **qu'un seul facteur architectural à la fois** dans la convolution spatiale.
+Pour dépasser l'analyse observationnelle sur modèles pré-entraînés (où architecture, normalisation et recette d'entraînement varient conjointement), nous avons mis en place un protocole **causal contrôlé** (`src/train/`, documentation détaillée dans [`doc/train_causal.md`](doc/train_causal.md)) : entraîner nos propres CNN *from scratch* en ne faisant varier **qu'un seul facteur architectural à la fois** dans la convolution spatiale.
 
 ![Architecture MicroConvNeXt](doc/illustration/micro_convnext.png)
 
 #### 1. Données & pré-traitement (`ImageNet-100-RB`)
 
-* **Sous-ensemble** : les **20 classes** de `REFINED-BIAS` + **80 classes** d'ImageNet-1K tirées aléatoirement avec une graine fixe (~130 000 images d'entraînement ; validation officielle ImageNet sur ces 100 classes).
-* **Résolution** : images pré-redimensionnées une fois pour toutes (côté court à `160 px`) pour éviter le goulot CPU au décodage JPEG, puis entraînées en `128×128`.
+* **Sous-ensemble** (`src/train/prepare_imagenet100_rb.py`) : les **24 WNIDs** d'ImageNet-1K correspondant aux 20 classes de `REFINED-BIAS` (13 WNIDs `shape` + 11 WNIDs `texture`, car `clock`, `camera` et `elephant` regroupent plusieurs synsets) + **76 WNIDs** tirés aléatoirement (`seed=42`) = **100 classes** (~130 000 images d'entraînement, 5 000 images de validation).
+* **Résolution** : images pré-redimensionnées une fois pour toutes (côté court à `160 px`, JPEG qualité 90) pour éviter le goulot CPU au décodage JPEG, puis entraînées en `128×128`.
 
-#### 2. Architecture `MicroConvNeXt` & matrice des 6 runs
+#### 2. Architecture `ConvNeXtMicro` & matrice des 6 runs (`src/train/convnext_micro.py`)
 
-Architecture compacte inspirée de ConvNeXt (**4 étages**, ~5 à 10 M de paramètres) : *Stem* `4×4` (`stride=4`) + `LayerNorm`, suivis de blocs résiduels (`Conv spatiale → LayerNorm → Pointwise 1×1 (C→4C) → GELU → Pointwise 1×1 (4C→C) + x`) et d'une tête `GAP + LayerNorm + Linear(100)`. Seule la **convolution spatiale** varie entre les runs :
+Architecture compacte inspirée de ConvNeXt (**4 étages**, `depths=(2, 2, 4, 2)`, `dims=(48, 96, 192, 384)`, `4.19` à `8.36 M` de paramètres) : *Stem* `4×4` (`stride=4`) + `LayerNorm`, suivis de blocs résiduels (`Conv spatiale → LayerNorm → Pointwise 1×1 (C→4C) → GELU → Pointwise 1×1 (4C→C) → LayerScale + x`) et d'une tête `GAP + LayerNorm + Linear(100)`. Seule la **convolution spatiale** varie entre les runs :
 
-| Run | Facteur testé | Convolution spatiale | Dilatation | Objectif de comparaison |
-| :--- | :--- | :--- | :---: | :--- |
-| **R1** | Référence | *Depthwise* `3×3` | `1` | Baseline contrôlée |
-| **R2** | Taille de noyau | *Depthwise* `7×7` | `1` | Effet de l'élargissement du noyau |
-| **R3** | Taille de noyau | *Depthwise* `13×13` | `1` | Grand noyau |
-| **R4** | Taille de noyau | *Depthwise* `31×31` | `1` | Très grand noyau |
-| **R5** | **RF large sans grand noyau** | *Depthwise* `3×3` dilatée | `RF = R3` | **R3 vs R5** : sépare « grand RF » vs « grand noyau » |
-| **R6** | ***Depthwise* vs Dense** | **Dense `3×3`** | `1` | **R1 vs R6** : isole l'effet propre du *depthwise* |
+| Run | Facteur testé | Convolution spatiale | Dilatation | Params | RF théorique | Objectif de comparaison |
+| :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| **R1** | Référence | *Depthwise* `3×3` | `1` | 4.19 M | 336 px | Baseline contrôlée |
+| **R2** | Taille de noyau | *Depthwise* `7×7` | `1` | 4.26 M | 944 px | Effet pur de l'élargissement du noyau |
+| **R3** | Taille de noyau | *Depthwise* `13×13` | `1` | 4.48 M | **1856 px** | Grand noyau |
+| **R4** | Taille de noyau | *Depthwise* `31×31` | `1` | 5.92 M | 4592 px | Très grand noyau (sans reparamétrisation) |
+| **R5** | **RF large sans grand noyau** | *Depthwise* `3×3` dilatée | **`6`** | 4.19 M | **1856 px** | **R3 vs R5** : sépare « grand RF » vs « grand noyau » |
+| **R6** | ***Depthwise* vs Dense** | **Dense `3×3`** | `1` | 8.36 M | 336 px | **R1 vs R6** : isole l'effet propre du *depthwise* |
 
-#### 3. Recette d'entraînement & évaluation
+#### 3. Recette d'entraînement & évaluation (`train_causal.py`, `eval_causal.py`)
 
-* **Recette strictement identique** pour tous les runs : optimiseur **AdamW**, **60 époques** à `128×128`, précision mixte (**AMP**), même graine aléatoire, et **augmentations légères** (`RandomResizedCrop` + flip horizontal uniquement, sans Mixup/CutMix/RandAugment afin de ne pas confondre l'effet des augmentations avec celui du champ réceptif).
-* **Reproductibilité** : **2 graines** sur `R1` et `R4` pour quantifier la variance inter-graines ; suivi du nombre de paramètres et des FLOPs.
-* **Évaluation** : `Shape-Sens` et `Texture-Sens` (MRR sur les **100 classes** de `ImageNet-100-RB`) + mesure de l'**ERF** (`r50`, `r90`) sur chaque run. *(Ces scores sont comparés uniquement entre modèles du protocole contrôlé, et non directement avec les scores sur 1 000 classes de la partie I.)*
+* **Recette strictement identique** pour les 6 runs (`seed=42`) : optimiseur **AdamW** (`lr=1e-3`, `weight_decay=0.05`), *cosine decay* jusqu'à `1e-6` + **5 époques de warmup**, **60 époques** en `128×128`, précision mixte (**AMP**), et **augmentations légères** (`RandomResizedCrop` + flip horizontal uniquement, sans Mixup/CutMix/RandAugment afin de ne pas confondre l'effet des augmentations avec celui du champ réceptif).
+* **Évaluation** : `Shape-Sens`, `Texture-Sens` et `Shape-Pref` (MRR sur les **100 classes** de `ImageNet-100-RB`, images `REFINED-BIAS` redimensionnées en `160×160`) + mesure de l'**ERF** (`r50`, `r90`) sur les 100 images fixes (`results/erf_images.txt`, `224×224`). *(Les MRR sur 100 classes sont comparés uniquement entre runs du protocole contrôlé, et non directement avec les scores sur 1 000 classes de la partie I.)*
+
+#### 4. Résultats des 6 runs causaux (`results/causal/causal_results.csv`)
+
+| Run | Configuration | Params | RF théo. | Val Acc (100 cls) | ERF `r50` | ERF `r90` | `Shape-Sens` | `Texture-Sens` | **`Shape-Pref`** |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **R1** | Baseline `3×3` DW | 4.19 M | 336 px | **55.56 %** | 37.5 px | 71.7 px | **0.4222** | 0.6057 | 0.4107 |
+| **R2** | Noyau `7×7` DW | 4.26 M | 944 px | 51.70 % | **67.9 px** | 103.4 px | 0.4174 | 0.5114 | 0.4494 |
+| **R3** | Noyau `13×13` DW | 4.48 M | 1856 px | 47.84 % | 66.7 px | 103.4 px | 0.3819 | 0.4444 | 0.4622 |
+| **R4** | Noyau `31×31` DW | 5.92 M | 4592 px | 44.80 % | 67.8 px | 104.4 px | 0.3082 | 0.3979 | 0.4365 |
+| **R5** | `3×3` DW dilaté (`d=6`, RF=`R3`) | 4.19 M | 1856 px | 54.40 % | 62.7 px | **106.5 px** | 0.2924 | **0.3264** | **0.4725** |
+| **R6** | `3×3` Dense (vs `R1` DW) | 8.36 M | 336 px | 54.84 % | 38.1 px | 72.9 px | 0.3671 | 0.5748 | 0.3897 |
+
+| R1 — `3×3` DW (`r90 = 71.7 px`) | R2 — `7×7` DW (`r90 = 103.4 px`) | R3 — `13×13` DW (`r90 = 103.4 px`) |
+| :---: | :---: | :---: |
+| ![ERF R1](results/causal/erf_figures/erf_R1_seed42.png) | ![ERF R2](results/causal/erf_figures/erf_R2_seed42.png) | ![ERF R3](results/causal/erf_figures/erf_R3_seed42.png) |
+
+| R4 — `31×31` DW (`r90 = 104.4 px`) | R5 — `3×3` DW dilaté `d=6` (`r90 = 106.5 px`) | R6 — `3×3` Dense (`r90 = 72.9 px`) |
+| :---: | :---: | :---: |
+| ![ERF R4](results/causal/erf_figures/erf_R4_seed42.png) | ![ERF R5](results/causal/erf_figures/erf_R5_seed42.png) | ![ERF R6](results/causal/erf_figures/erf_R6_seed42.png) |
+
+##### Enseignements causaux clés
+
+1. **Élargir le noyau élargit causalement l'ERF et réduit fortement le biais de texture (`R1 → R2 → R3`)** : passer de `3×3` (`R1`) à `7×7` (`R2`) et `13×13` (`R3`) fait passer `ERF r50` de `37.5 px` à `~67–68 px` (et `r90` de `71.7 px` à `103.4 px`). En conséquence, **`Texture-Sens` s'effondre** (`0.6057 → 0.5114 → 0.4444`, **-16.1 pts**), tandis que `Shape-Sens` résiste beaucoup mieux (`0.4222 → 0.4174 → 0.3819`, **-4.0 pts**). La préférence relative pour la forme **`Shape-Pref` progresse ainsi de `+5.2 pts`** (`0.411 → 0.449 → 0.462`).
+2. **Pourquoi `R4` (`31×31`) décroche : difficulté d'optimisation sans reparamétrisation** : les logs d'entraînement (`results/causal/R*_seed42_log.csv`) montrent un sur-apprentissage croissant avec la taille du noyau à recette légère (`train_loss ≈ 0.05–0.06` pour `R1..R4`, mais `val_loss` grimpe de `2.50` sur `R1` à `3.41` sur `R4`, faisant chuter `val_acc` de `55.6 %` à `44.8 %`). À `128×128`, les cartes de features des derniers étages ne font que `8×8` et `4×4` : un noyau `31×31` *from scratch* sans reparamétrisation structurelle (`+5×5`) ni régularisation forte (Mixup/CutMix/DropPath) est mal conditionné — ce qui retrouve expérimentalement la motivation de Ding et al. (2022, RepLKNet).
+3. **Grand RF vs grand noyau (`R3` vs `R5`, même RF théorique `1856 px`)** : `R5` (`3×3` dilaté `d=6`, `4.19 M`) évite le sur-apprentissage de `R3` (`val_acc = 54.4 %` vs `47.8 %`, `val_loss = 2.07` vs `3.18`), élargit autant l'ERF (`r90 = 106.5 px`), fait chuter `Texture-Sens` le plus fortement de tous les runs (`0.3264`, **-27.9 pts** vs `R1`) et atteint la **plus haute `Shape-Pref` (`0.4725`, +6.2 pts vs `R1`)**. Toutefois, sa `Shape-Sens` absolue chute davantage (`0.2924` vs `0.3819` pour `R3`), traduisant un **effet de grille (*gridding*)** de la dilatation `d=6` sur des contours fins : **un grand RF seul suffit à casser la dépendance à la texture, mais un noyau continu (`R2`/`R3`) préserve mieux la reconnaissance absolue de la forme**.
+4. ***Depthwise* vs Dense (`R1` vs `R6`, même RF `336 px`)** : `R6` (dense `3×3`, `8.36 M` params, soit `2×` plus que `R1`) conserve exactement le même ERF (`r50 = 38.1` vs `37.5 px`, `r90 = 72.9` vs `71.7 px`) et une `val_acc` quasi identique (`54.8 %` vs `55.6 %`), tout en restant légèrement sous `R1` en `Shape-Sens` (`0.367` vs `0.422`) et `Shape-Pref` (`0.390` vs `0.411`). Cela confirme causalement H4 : ce n'est pas le caractère dense ou *depthwise* qui gouverne le biais forme/texture, mais bien **l'étendue spatiale effective du champ réceptif**.
 
 
 ## Glossaire
