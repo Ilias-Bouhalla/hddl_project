@@ -1,0 +1,157 @@
+\documentclass[a4paper,9pt]{extarticle}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[provide=*,french]{babel}
+\usepackage[margin=1.25cm,top=0.95cm,bottom=0.95cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[font=footnotesize,labelfont=bf,skip=3pt]{caption}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=insared,citecolor=insared,urlcolor=insared]{hyperref}
+
+\definecolor{insared}{HTML}{D51F26}
+\definecolor{insablack}{HTML}{141414}
+\definecolor{insagray}{HTML}{555555}
+\definecolor{insabg}{HTML}{F7F7F7}
+\definecolor{insaredsoft}{HTML}{FDECEC}
+
+\titleformat{\section}{\normalsize\bfseries\color{insablack}}{{\color{insared}\thesection.}}{0.45em}{}[\vspace{1pt}{\color{insared!25}\hrule height 0.5pt}]
+\titlespacing*{\section}{0pt}{5pt}{2.5pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.8pt}
+\setlist[itemize]{leftmargin=1.1em, itemsep=0.8pt, parsep=0pt, topsep=1pt}
+\pagestyle{empty}
+
+\begin{document}
+\sloppy
+
+{\color{insared}\hrule height 1.8pt}
+\vspace{4pt}
+\begin{center}
+    {\Large\bfseries\color{insablack} Les CNN s'appuient-ils sur la texture plutôt que la forme ?}\\[2pt]
+    {\small\color{insagray} Synthèse orientée décision scientifique : champ réceptif effectif, méthode d'entraînement et validation causale sous REFINED-BIAS}\\[2pt]
+    {\footnotesize\textbf{\color{insared} INSA Toulouse} \textbullet{} BE HDDL \textbullet{} Ilias Bouhalla, Tom Frachet, Yacine Meziani}
+\end{center}
+\vspace{1pt}
+{\color{black!15}\hrule height 0.5pt}
+
+\section{Conflit de mesure : abandonner le \textit{cue-conflict} au profit de REFINED-BIAS}
+
+Déterminer si les réseaux convolutifs (CNN) reconnaissent un objet par sa silhouette globale (\textit{forme}) ou par ses motifs locaux (\textit{texture}) conditionne leur robustesse. En 2019, Geirhos et al.~\cite{geirhos2019imagenet} concluent à un biais de texture massif (\texttt{ResNet-50} $\approx 22\,\%$ de choix forme) à l'aide du protocole \textit{cue-conflict}, qui superpose par transfert de style la texture d'une classe sur la forme d'une autre (ex.\ chat à peau d'éléphant).
+
+\textbf{Conflit identifié.} Ce stimulus est hors distribution : le transfert de style introduit des artefacts haute fréquence, mélange indissociablement forme et texture, et réduit l'évaluation à un score binaire Top-1 sur 16 super-classes.
+
+\textbf{Décision retenue.} Nous adoptons le protocole \textbf{REFINED-BIAS}~\cite{kim2026refinedbias}, qui sépare $3\,000$ images de contours seuls (\texttt{Shape-Sens}) et $3\,000$ mosaïques de patchs mélangés de grilles $4{\times}4$ à $32{\times}32$ (\texttt{Texture-Sens}) sur les $1\,000$ classes d'ImageNet-1K. Afin d'éviter les effets de seuil du Top-1, chaque sensibilité est évaluée par \textit{Mean Reciprocal Rank} ($\mathrm{MRR} = \frac{1}{N}\sum_{i=1}^{N}\frac{1}{\mathrm{rang}_i}$) et synthétisée par la préférence relative $\mathrm{Shape\text{-}Pref} = \frac{\text{Shape-Sens}}{\text{Shape-Sens} + \text{Texture-Sens}}$. Comme critère d'arrêt initial, nous reproduisons à l'identique la référence \texttt{ResNet-50} classique ($0{,}563$ en forme, $0{,}568$ en texture) : sans transfert de style, le biais de texture disparaît, mais les deux approches s'accordent sur une forte corrélation entre champ réceptif (RF) et sensibilité forme/texture.
+
+\section{Conflit d'indicateur spatial : RF théorique vs ERF sur 21 CNN ImageNet-1K}
+
+L'étude de référence ne couvre que 14 CNN anciens et mesure le \textbf{RF théorique}, $r_\ell = r_{\ell-1} + (k_\ell - 1)\prod_{i=1}^{\ell-1} s_i$.
+
+\textbf{Conflit identifié.} Puremente géométrique et insensible aux poids appris, le RF théorique suppose que tous les pixels contribuent également, sature bien au-delà du cadre $224{\times}224$ dès \texttt{ResNet-18} et devient difficilement comparable sur des architectures modernes multi-branches ou dilatées. En pratique, \texttt{VGG-19 BN} affiche un RF théorique de $268\text{ px}$ ($> 224\text{ px}$) mais concentre son activité au centre, alors que \texttt{ResNet-152} ($\text{RF} = 1\,451\text{ px}$, soit $3{,}3\times$ celui de \texttt{ResNet-18}) présente un rayon central effectif plus petit ($60{,}7\text{ px}$ contre $64{,}8\text{ px}$).
+
+\textbf{Décision et arbitrage d'indicateur.} Nous étendons l'évaluation à \textbf{21 CNN entraînés exclusivement sur ImageNet-1K} en intégrant des réseaux \textit{depthwise} (\texttt{MobileNetV2/V3}, \texttt{Xception}), un témoin moderne (\texttt{ResNet-50 A1}) et des CNN à grands noyaux (\texttt{ConvNeXt-Tiny}, \texttt{RepLKNet-31B}, \texttt{UniRepLKNet-T}), et nous mesurons le \textbf{champ réceptif effectif (ERF)}~\cite{luo2016understanding} par norme moyenne du gradient rétropropagé $|\partial y_c / \partial x|$ depuis le neurone central sur $100$ images fixes, résumée par les rayons contenant $50\,\%$ ($r_{50}$) et $90\,\%$ ($r_{90}$) de la masse. \textbf{\texttt{ERF r50} s'impose comme l'indicateur le plus pertinent} : applicable à tout CNN moderne, sensible aux poids appris, et saturant beaucoup moins vite que $r_{90}$ en $224{\times}224$.
+
+\section{Conflit d'attribution : isoler le champ réceptif face aux facteurs confondants}
+
+Sur les 16 CNN à méthode d'entraînement classique homogène (\texttt{tv1}), la corrélation brute de Spearman entre RF et sensibilités est très forte ($\rho = +0{,}95$ en forme, $-0{,}90$ en texture). Mais profondeur ($8$ à $152$ couches), paramètres ($3{,}5$ à $144\text{ M}$), précision Top-1 et surtout \textbf{méthode d'entraînement} varient conjointement. Pour trancher entre ces hypothèses concurrentes, nous croisons contrôles statistiques partiels et témoin à architecture fixe :
+
+\begin{itemize}
+    \item \textbf{Profondeur et paramètres écartés.} Seuls, ni la profondeur ($\rho = +0{,}31, p = 0{,}25$) ni les paramètres ($\rho = +0{,}26, p = 0{,}33$) n'expliquent \texttt{Shape-Sens}. En corrélation partielle (contrôlant profondeur et paramètres sur \texttt{tv1}), \texttt{ERF r50} conserve un lien fort ($\rho = +0{,}86$ en forme, $-0{,}84$ en texture), supérieur à celui de \texttt{ERF r90} ($+0{,}77 / -0{,}75$).
+    \item \textbf{Précision Top-1 : l'ERF explique surtout la baisse de texture.} À précision équivalente, un grand RF multiplie \texttt{Shape-Sens} par $3{,}7\times$ (\texttt{AlexNet} $0{,}362$ à $56{,}5\,\%$ Top-1 vs \texttt{BagNet-17} $0{,}099$ à $58{,}7\,\%$). En contrôlant \texttt{Top-1}, \texttt{ERF r50} reste significativement anti-corrélé à \texttt{Texture-Sens} ($\rho = -0{,}65, p < 0{,}01$), y compris sur les grosses grilles $4{\times}4$, alors qu'au-delà de $r_{90} \approx 95\text{ px}$ l'ERF sature pour la forme.
+    \item \textbf{Méthode d'entraînement vs grands noyaux (témoin \texttt{ResNet-50 A1}).} Comparer directement les CNN modernes (\texttt{Shape-Sens} $0{,}84$--$0{,}88$) à \texttt{ResNet-50 tv1} ($0{,}563$) mélange architecture et entraînement. En fixant l'architecture (\texttt{ResNet-50} dense $3{\times}3$), passer de la méthode classique \texttt{tv1} (SGD 90 ép., crop+flip) à la méthode moderne \texttt{A1}~\cite{wightman2021resnet} (LAMB 600 ép., RandAugment/Mixup/CutMix) fait bondir \texttt{Shape-Sens} de \textbf{$+0{,}22$ MRR} ($0{,}563 \to 0{,}785$) \textit{sans} agrandir l'ERF ($r_{90} : 98{,}8 \to 95{,}0\text{ px}$), tout en augmentant aussi \texttt{Texture-Sens} ($+0{,}12$ MRR). À méthode moderne comparable, les grands noyaux apportent un bonus supplémentaire mais $\sim 3\times$ moindre ($+0{,}06$ à $+0{,}09$ MRR au-dessus de \texttt{A1}), tandis que le \textit{depthwise} $3{\times}3$ seul (\texttt{MobileNetV3} $0{,}653$) reste en retrait.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.90\linewidth]{figures/fig1_method_vs_lk.png}
+    \caption{Gauche : décomposition entre effet méthode d'entraînement (\texttt{tv1} $\to$ \texttt{A1} : $+0{,}22$ MRR Forme) et bonus des grands noyaux. Droite : \texttt{ERF r90} vs \texttt{Shape-Sens} sur les 21 CNN, révélant la séparation nette par méthode d'entraînement.}
+    \label{fig:method}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Modèle & Méthode d'entraînement & Top-1 & RF théo. & ERF $r_{50}$ / $r_{90}$ & Shape-Sens & Texture-Sens & Biais net (IC 95\,\% classe) \\
+\midrule
+\texttt{bagnet9} & Classique (SGD 90 ép.) & 46,4\,\% & 9 px & 2,3 / 3,7 px & 0,052 & 0,720 & Texture ($[-0{,}80, -0{,}53]$) \\
+\texttt{vgg19\_bn} & Classique (SGD 90 ép.) & 74,2\,\% & 268 px & 39,2 / 73,2 px & 0,613 & 0,616 & Indéterminé \\
+\texttt{resnet18} & Classique (SGD 90 ép.) & 69,8\,\% & 435 px & 64,8 / 102,5 px & 0,574 & 0,567 & Indéterminé \\
+\texttt{resnet50} & Classique (\texttt{tv1}, SGD 90 ép.) & 76,2\,\% & 427 px & 59,2 / 98,8 px & 0,563 & 0,568 & Équilibré ($[-0{,}20, +0{,}19]$) \\
+\texttt{resnet50.a1\_in1k} & Moderne (\texttt{A1}, LAMB 600 ép.) & 80,4\,\% & 427 px & 55,7 / 95,0 px & 0,785 & 0,687 & Indéterminé ($[-0{,}02, +0{,}22]$) \\
+\texttt{convnext\_tiny.fb} & Moderne (AdamW 300 ép.) & 82,1\,\% & --- & 60,0 / 103,1 px & 0,856 & 0,713 & Forme ($[+0{,}04, +0{,}25]$) \\
+\texttt{unireplknet\_t} & Moderne (AdamW 300 ép.) & 83,2\,\% & --- & 51,2 / 100,5 px & \textbf{0,878} & 0,628 & Forme ($[+0{,}15, +0{,}36]$) \\
+\bottomrule
+\end{tabular}
+\caption{Synthèse des modèles représentatifs (MRR sur $3\,000 + 3\,000$ images). L'IC à $95\,\%$ est estimé par bootstrap sur les 10 classes.}
+\label{tab:models}
+\end{table}
+
+\section{Conflit causal et d'optimisation : validation \textit{from scratch} (\texttt{MicroConvNeXt})}
+
+Même avec le témoin \texttt{A1}, les modèles pré-entraînés conservent des écarts de normalisation et d'optimiseur (LAMB/BCE vs AdamW/Label Smoothing), et une corrélation ne prouve pas la causalité.
+
+\textbf{Décision expérimentale.} Nous entraînons \textit{from scratch} une architecture compacte contrôlée à 4 étages (\texttt{MicroConvNeXt}, $\sim 4{,}2\text{ M}$ de paramètres) sur un sous-ensemble de $100$ classes ImageNet-1K contenant les $20$ classes de \texttt{REFINED-BIAS} ($\sim 130\,000$ images en $128{\times}128$), avec une \textbf{méthode d'entraînement strictement gelée} (AdamW, $60$ époques, crop+flip uniquement, sans Mixup ni CutMix). Seule la convolution spatiale varie afin de séparer deux paires causales : l'élargissement du noyau (\texttt{R1} $3{\times}3$, \texttt{R2} $7{\times}7$, \texttt{R3} $13{\times}13$, \texttt{R4} $31{\times}31$ \textit{depthwise}), le grand RF sans grand noyau (\texttt{R5} : $3{\times}3$ dilatée $d=6$ égalant le RF théorique de \texttt{R3}), et le \textit{depthwise} face au dense (\texttt{R6} : $3{\times}3$ dense).
+
+\textbf{Conflit d'optimisation rencontré.} Sans augmentations modernes ni reparamétrisation, le très grand noyau \texttt{R4} ($31{\times}31$, $284\text{ s}$/époque contre $24\text{ s}$ pour \texttt{R1}) converge lentement et est interrompu à l'époque $18$ ($41{,}9\,\%$ de précision), et \texttt{R3} ($13{\times}13$) plafonne à $47{,}8\,\%$ contre $55{,}6\,\%$ pour \texttt{R1}.
+
+\textbf{Verdict causal.} Sur les 5 entraînements complets (Tableau~\ref{tab:causal} et Figure~\ref{fig:causal}), élargir l'ERF réduit causalement et monotonement la sensibilité à la texture de \textbf{$0{,}28$ MRR} ($0{,}606$ sur \texttt{R1} $\to 0{,}326$ sur \texttt{R5}), relevant \texttt{Shape-Pref} de $41{,}1\,\%$ à $47{,}2\,\%$. Surtout, \textbf{\texttt{R5} ($3{\times}3$ dilaté) surpasse \texttt{R3} ($13{\times}13$)} en \texttt{Shape-Pref} ($47{,}2\,\%$ vs $46{,}2\,\%$) comme en précision ($54{,}4\,\%$ vs $47{,}8\,\%$) : c'est bien l'\textbf{étendue spatiale de l'ERF} qui diminue la dépendance aux motifs locaux, et non le nombre de poids du noyau. À l'inverse, doubler les paramètres sans agrandir l'ERF (\texttt{R6} Dense, $8{,}36\text{ M}$ params, $r_{90} = 72{,}9\text{ px}$) dégrade \texttt{Shape-Pref} ($39{,}0\,\% < 41{,}1\,\%$).
+
+\begin{figure}[htbp]
+\begin{minipage}[c]{0.54\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig2_causal_microconvnext.png}
+    \caption{Résultats causaux \textit{from scratch} sur $100$ classes.}
+    \label{fig:causal}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.44\linewidth}
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{2.6pt}
+    \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Run (Conv.) & Params & $r_{90}$ & Val & Shape / Text & S-Pref \\
+    \midrule
+    \textbf{R1} $3{\times}3$ DW & 4,19M & 71,7 & 55,6\% & 0,422 / 0,606 & 41,1\% \\
+    \textbf{R2} $7{\times}7$ DW & 4,26M & 103,4 & 51,7\% & 0,417 / 0,511 & 44,9\% \\
+    \textbf{R3} $13{\times}13$ DW & 4,48M & 103,4 & 47,8\% & 0,382 / 0,444 & 46,2\% \\
+    \textbf{\color{insared}R5} $3{\times}3$ dil. & 4,19M & \textbf{106,5} & 54,4\% & 0,292 / \textbf{0,326} & \textbf{47,2\%} \\
+    \textbf{R6} $3{\times}3$ Dense & 8,36M & 72,9 & 54,8\% & 0,367 / 0,575 & 39,0\% \\
+    \bottomrule
+    \end{tabular}
+    \captionof{table}{\label{tab:causal}Protocole causal \texttt{MicroConvNeXt} (méthode fixe).}
+\end{minipage}
+\end{figure}
+
+\section{Limites méthodologiques et décision scientifique finale}
+
+Trois limites encadrent l'interprétation de ces résultats : (1) la \textbf{saturation de \texttt{ERF r90}} en $224{\times}224$ ($95$--$103\text{ px}$ dès \texttt{ResNet-18}), qui écrase l'écart entre grands CNN ; (2) une forte \textbf{variance inter-classes} sur les $10$ classes par indice (sur \texttt{ResNet-50}, MRR forme de $0{,}88$ sur \textit{clock} contre $0{,}16$ sur \textit{mouse}), rendant les intervalles de confiance bootstrap par classe $\sim 12\times$ plus larges qu'au niveau image ; et (3) un protocole causal contraint ($60$ époques en $128{\times}128$, une seule graine, sans augmentations fortes), défavorable à l'optimisation des très grands noyaux (\texttt{R4}).
+
+\vspace{2pt}
+\noindent\fcolorbox{insared}{insaredsoft}{%
+\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small
+\textbf{\color{insared}Décision scientifique.} Les CNN modernes ne sont pas condamnés au biais de texture, mais le mécanisme est \textbf{dual}. D'une part, la \textbf{méthode d'entraînement moderne} est le levier le plus impactant sur la reconnaissance de forme ($+0{,}22$ MRR à architecture fixe, $\sim 3\times$ plus que les grands noyaux $+0{,}06$ à $+0{,}09$ MRR), tout en élevant aussi la sensibilité texture ($+0{,}12$ MRR). D'autre part, l'\textbf{\texttt{ERF r50}} est l'indicateur spatial le plus pertinent : il gouverne causalement la \textbf{baisse de dépendance à la texture} ($\rho = -0{,}84$ sur pré-entraînés ; $-0{,}28$ MRR \textit{from scratch}), sans que la profondeur ou le nombre de paramètres seuls n'expliquent ce comportement.
+}}
+
+\vspace{3pt}
+\begingroup
+\footnotesize
+\begin{thebibliography}{4}
+\setlength{\itemsep}{0.5pt}
+\setlength{\parskip}{0pt}
+\bibitem{geirhos2019imagenet} R.~Geirhos et al., \textit{ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness}, ICLR 2019.
+\bibitem{kim2026refinedbias} P.~Kim et al., \textit{On the Reliability of Cue Conflict and Beyond (REFINED-BIAS)}, ECCV 2026 (arXiv:2603.10834).
+\bibitem{luo2016understanding} W.~Luo et al., \textit{Understanding the Effective Receptive Field in Deep Convolutional Neural Networks}, NeurIPS 2016.
+\bibitem{wightman2021resnet} R.~Wightman, H.~Touvron, H.~Jégou, \textit{ResNet Strikes Back: An Improved Training Procedure in timm}, 2021.
+\end{thebibliography}
+\endgroup
+
+\end{document}
