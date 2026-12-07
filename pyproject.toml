@@ -28,3 +28,6 @@ dev = [
 include = ["src/**/*.py"]
 extend-exclude = ["src/third_party_models"]
 force-exclude = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

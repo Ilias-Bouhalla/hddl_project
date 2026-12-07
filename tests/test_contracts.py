@@ -32,6 +32,6 @@ def test_le_registre_et_les_metadonnees_ont_la_meme_longueur() -> None:
     assert meta["depthwise"].isin([0, 1]).all()
 
 
-def test_meta_csv_passe_le_validateur() -> None:
+def test_les_resultats_passent_le_validateur() -> None:
     erreurs = validate(ROOT / "results")
-    assert all("fichier absent" in e for e in erreurs), erreurs
+    assert erreurs == [], erreurs

@@ -37,17 +37,13 @@ def _run_cells() -> list[str]:
 
 
 @pytest.mark.skipif(not _has_real_results(), reason="ranks.csv / erf.csv absents dans results/")
-def test_le_notebook_s_execute_debout_en_bout() -> None:
+def test_le_notebook_s_execute_et_produit_les_trois_figures(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("HDDL_FIG_DIR", str(tmp_path))
     erreurs = _run_cells()
     assert not erreurs, "\n".join(erreurs)
-
-
-@pytest.mark.skipif(not _has_real_results(), reason="ranks.csv / erf.csv absents dans results/")
-def test_le_notebook_produit_les_trois_figures() -> None:
     for nom in FIGURES:
-        chemin = ROOT / "results" / "figures" / nom
-        assert chemin.exists(), f"figure manquante : {chemin}"
-        assert chemin.stat().st_size > 0, f"figure vide : {chemin}"
+        chemin = tmp_path / nom
+        assert chemin.is_file() and chemin.stat().st_size > 0, f"figure manquante ou vide : {chemin}"
 
 
 def test_le_notebook_contient_les_regles_pre_enregistrees() -> None:
