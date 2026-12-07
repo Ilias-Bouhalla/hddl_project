@@ -119,7 +119,7 @@ uv run python src/testHypothese/explain_concepts.py
 uv run python src/testHypothese/shift_border_test.py
 ```
 
-Pour reproduire l'entraînement causal *from scratch* (`R1`..`R6`), voir le guide détaillé [`doc/train_causal.md`](doc/train_causal.md) *(nécessite un GPU et un accès Hugging Face au jeu de données gated `ILSVRC/imagenet-1k` pour construire `ImageNet-100-RB` via `scripts/download_imagenet_2.py` ou `src/train/prepare_imagenet100_rb.py`)*.
+Pour reproduire l'entraînement causal *from scratch* (`R1`..`R6`), voir le guide détaillé [`doc/train_causal.md`](doc/train_causal.md) *(nécessite un GPU et un accès Hugging Face au jeu de données gated `ILSVRC/imagenet-1k` pour construire `ImageNet-100-RB`)*. Le jeu utilisé pour les runs `R1`..`R6` (67 097 images d'entraînement) a été obtenu avec `scripts/download_imagenet_2.py`, par un téléchargement partiel dont la commande exacte n'a pas été conservée : un téléchargement complet, avec ce script ou avec `src/train/prepare_imagenet100_rb.py`, donne environ 128 000 images et ne reproduit donc pas exactement ce jeu.
 
 
 
@@ -323,7 +323,8 @@ Pour dépasser l'analyse observationnelle sur modèles pré-entraînés (où arc
 
 #### 1. Données & pré-traitement (`ImageNet-100-RB`)
 
-* **Sous-ensemble** (`src/train/prepare_imagenet100_rb.py`) : les **24 WNIDs** d'ImageNet-1K correspondant aux 20 classes de `REFINED-BIAS` (13 WNIDs `shape` + 11 WNIDs `texture`, car `clock`, `camera` et `elephant` regroupent plusieurs synsets) + **76 WNIDs** tirés aléatoirement (`seed=42`) = **100 classes** (**67 097 images d'entraînement** réparties sur 100 classes, **5 000 images de validation**).
+* **Sous-ensemble** (`scripts/download_imagenet_2.py`, même sélection de classes que `src/train/prepare_imagenet100_rb.py`) : les **24 WNIDs** d'ImageNet-1K correspondant aux 20 classes de `REFINED-BIAS` (13 WNIDs `shape` + 11 WNIDs `texture`, car `clock`, `camera` et `elephant` regroupent plusieurs synsets) + **76 WNIDs** tirés aléatoirement (`seed=42`) = **100 classes** (**67 097 images d'entraînement**, **5 000 images de validation**).
+* **Téléchargement partiel** : ces 67 097 images représentent environ la moitié des ~128 000 images d'entraînement de ces 100 classes. Le téléchargement a été arrêté avant la fin, et la commande exacte n'a pas été conservée ; la répartition des images entre classes n'est pas documentée.
 * **Résolution** : images pré-redimensionnées une fois pour toutes (côté court à `160 px`, JPEG qualité 90) pour éviter le goulot CPU au décodage JPEG, puis entraînées en `128×128`.
 
 #### 2. Architecture `ConvNeXtMicro` & matrice des 6 runs (`src/train/convnext_micro.py`)
