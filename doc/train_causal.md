@@ -27,7 +27,7 @@ L'architecture de base (`src/train/convnext_micro.py`) est un **ConvNeXt « micr
 
 ## 3. Données : ImageNet-100-RB (`prepare_imagenet100_rb.py`)
 
-* **Composition** : les **24 WNIDs** d'ImageNet-1K correspondant aux 20 classes de `REFINED-BIAS` (13 WNIDs `shape` + 11 WNIDs `texture`, car `clock`, `camera` et `elephant` regroupent plusieurs synsets) + **76 autres WNIDs** tirés aléatoirement avec graine fixe (`seed=42`) = **100 classes** (~130 000 images d'entraînement, 5 000 images de validation).
+* **Composition** : les **24 WNIDs** d'ImageNet-1K correspondant aux 20 classes de `REFINED-BIAS` (13 WNIDs `shape` + 11 WNIDs `texture`, car `clock`, `camera` et `elephant` regroupent plusieurs synsets) + **76 autres WNIDs** tirés aléatoirement avec graine fixe (`seed=42`) = **100 classes** (**67 097 images d'entraînement** réparties sur 100 classes, **5 000 images de validation**).
 * **Pré-redimensionnement** : toutes les images sont redimensionnées une seule fois (côté court = `160 px`, JPEG qualité 90, multi-thread) et stockées dans `data/imagenet100_rb/` avec un fichier `classes.json`. Sans cette étape, le décodage JPEG sur CPU bride le GPU.
 * **Prérequis** : disposer d'une copie locale d'ImageNet-1K (`train/<wnid>/` et `val/<wnid>/`).
 
@@ -90,7 +90,7 @@ Pour chaque checkpoint dans `checkpoints/causal/` :
 
 ## 7. Budget GPU estimé (RTX 2000 Ada — 16 Go VRAM)
 
-Estimations pour 60 époques × 130 000 images en `128×128`, `batch_size=256`, AMP `bf16` (marge data-loading + validation incluse) :
+Estimations pour 60 époques × 67 097 images en `128×128`, `batch_size=256`, AMP `bf16` (marge data-loading + validation incluse) :
 
 | Run | Temps estimé (RTX 2000 Ada 16 Go) | Remarque |
 | :--- | :--- | :--- |

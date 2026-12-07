@@ -316,7 +316,7 @@ Pour dépasser l'analyse observationnelle sur modèles pré-entraînés (où arc
 
 #### 1. Données & pré-traitement (`ImageNet-100-RB`)
 
-* **Sous-ensemble** (`src/train/prepare_imagenet100_rb.py`) : les **24 WNIDs** d'ImageNet-1K correspondant aux 20 classes de `REFINED-BIAS` (13 WNIDs `shape` + 11 WNIDs `texture`, car `clock`, `camera` et `elephant` regroupent plusieurs synsets) + **76 WNIDs** tirés aléatoirement (`seed=42`) = **100 classes** (~130 000 images d'entraînement, 5 000 images de validation).
+* **Sous-ensemble** (`src/train/prepare_imagenet100_rb.py`) : les **24 WNIDs** d'ImageNet-1K correspondant aux 20 classes de `REFINED-BIAS` (13 WNIDs `shape` + 11 WNIDs `texture`, car `clock`, `camera` et `elephant` regroupent plusieurs synsets) + **76 WNIDs** tirés aléatoirement (`seed=42`) = **100 classes** (**67 097 images d'entraînement** réparties sur 100 classes, **5 000 images de validation**).
 * **Résolution** : images pré-redimensionnées une fois pour toutes (côté court à `160 px`, JPEG qualité 90) pour éviter le goulot CPU au décodage JPEG, puis entraînées en `128×128`.
 
 #### 2. Architecture `ConvNeXtMicro` & matrice des 6 runs (`src/train/convnext_micro.py`)
