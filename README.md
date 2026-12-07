@@ -77,8 +77,10 @@ chmod +x scripts/*.sh
 │   ├── analysis.py / run_c.py   # Corrélations partielles, LOO par famille, bootstrap IC 95 %
 │   ├── validate_contracts.py    # Validation automatique des contrats CSV (results/schema.md)
 │   ├── testHypothese/           # Scripts d'analyse H1–H5, Grad-CAM/SmoothGrad, test de bord
+│   ├── illustration/            # Figures du README (rank.py) et du rapport (rapport_figures.py)
 │   └── train/                   # Protocole causal from scratch (ConvNeXtMicro sur ImageNet-100-RB)
-├── notebooks/                   # Notebooks d'analyse reproductibles (analyse_refined_bias.ipynb)
+├── notebooks/                   # analyse_refined_bias.ipynb (figures fig1–fig3), analyse_volet_c_reel.ipynb
+├── rapport/                     # Rapport LaTeX (rapport_insa/) et ses figures (figures/)
 ├── results/                     # CSV de résultats, contrats (schema.md) et figures générées
 ├── scripts/                     # Téléchargement des checkpoints et d'ImageNet-100-RB
 ├── tests/                       # Tests automatisés (contrats + exécution du notebook)
@@ -95,19 +97,24 @@ Tous les résultats consolidés sont déjà versionnés dans `results/` (schéma
 uv run python src/validate_contracts.py
 uv run pytest
 
-# 2. Reproduire les analyses statistiques et toutes les figures (H1–H5, Volet C)
+# 2. Reproduire les analyses statistiques (Volet C, affichage console uniquement)
 uv run python src/run_c.py
-uv run python src/testHypothese/rf_vs_depth_params.py
 
-# 3. Relancer l'évaluation REFINED-BIAS sur un modèle (ex. ResNet-50) ou sur les 21 modèles
+# 3. Régénérer les figures et tableaux
+uv run python src/testHypothese/rf_vs_depth_params.py  # H1–H5 : results/figures/hypotheses/ + results/models_summary.{csv,md}
+uv run python src/illustration/rank.py                  # figures MRR du README : doc/illustration/ranks/
+uv run python src/illustration/rapport_figures.py       # figures du rapport : rapport/figures/fig1_recette_noyaux.png, fig2_causal.png
+# Les figures fig1–fig3 de results/figures/ sont écrites par notebooks/analyse_refined_bias.ipynb.
+
+# 4. Relancer l'évaluation REFINED-BIAS sur un modèle (ex. ResNet-50) ou sur les 21 modèles
 uv run python src/evaluation_pipeline.py --models resnet50 --force --out /tmp/ranks_check.csv
 uv run python src/evaluation_pipeline.py
 
-# 4. Relancer la mesure de l'ERF : contrôle BagNet/ResNet (n'écrit rien) ou tous les modèles (réécrit results/erf.csv)
+# 5. Relancer la mesure de l'ERF : contrôle BagNet/ResNet (n'écrit rien) ou tous les modèles (réécrit results/erf.csv)
 uv run python src/erf.py --check
 uv run python src/erf.py --all --plot
 
-# 5. Explicabilité (Grad-CAM / SmoothGrad) et test de décalage vers le bord
+# 6. Explicabilité (Grad-CAM / SmoothGrad) et test de décalage vers le bord
 uv run python src/testHypothese/explain_concepts.py
 uv run python src/testHypothese/shift_border_test.py
 ```
