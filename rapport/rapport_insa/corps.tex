@@ -75,9 +75,9 @@ L'expérience from scratch confirme cet effet au niveau causal (Figure~\ref{fig:
 
 Les CNN ne sont pas condamnés au biais de texture : forme et texture obéissent à deux effets distincts.
 \begin{itemize}[leftmargin=*]
-\item \textbf{Forme :} la recette d'entraînement moderne fait surtout progresser la reconnaissance de la forme (+22 points sur ResNet-50), avec un bonus des grands noyaux (+6 à +9 points).
-\item \textbf{Texture :} élargir le champ réceptif effectif réduit causalement l'appui du réseau sur les textures locales, sans gain direct sur la forme.
-\item \textbf{En clair :} pour qu'un CNN reconnaisse mieux les formes, il faut d'abord mieux l'entraîner ; pour qu'il cesse de s'appuyer sur les textures, il faut qu'il regarde plus large.
+\item La recette d'entraînement moderne fait surtout progresser la reconnaissance de la forme (+22 points sur ResNet-50), avec un bonus des grands noyaux (+6 à +9 points).
+\item Élargir le champ réceptif effectif réduit causalement l'appui du réseau sur les textures locales, sans gain direct sur la forme.
+\item En clair, pour qu'un CNN reconnaisse mieux les formes, il faut d'abord mieux l'entraîner ; pour qu'il cesse de s'appuyer sur les textures, il faut qu'il regarde plus large.
 \end{itemize}
 
 \vspace{4pt}
