@@ -63,22 +63,22 @@ unireplknet\_t & moderne & 0,832 & 51,2 & 0,878 & 0,628 & Forme ($[+0{,}15, +0{,
 \end{minipage}
 
 \vspace{6pt}
-Sur les modèles pré-entraînés (\tabref{tab:synthese}), l'ERF suit bien la progression de la sensibilité à la forme tant qu'on reste sur une recette classique homogène, et ce lien ne s'explique ni par la profondeur ni par le nombre de paramètres (corrélation partielle de Spearman entre ERF $r_{50}$ et Shape-Sens : $\rho = +0{,}86$ sur 16 modèles). Dès qu'on inclut les architectures récentes, la situation change : leur ERF n'est pas plus grand que celui d'un ResNet classique (il sature déjà dans l'image), mais leur sensibilité à la forme bondit (0,84 à 0,88, contre 0,56 pour ResNet-50). Le témoin ResNet ré-entraîné montre que l'essentiel de ce gain vient d'abord de la recette moderne (Shape-Sens de 0,56 à 0,78 à architecture identique, soit +22 points), via des augmentations fortes et une régularisation plus poussée (\figref{fig:recette}). Les grands noyaux apportent bien un gain supplémentaire à recette comparable (+6 à +9 points), contrairement aux petites convolutions séparables seules.
+Sur les modèles pré-entraînés (\tabref{tab:synthese}), l'ERF suit bien la progression de la sensibilité à la forme tant qu'on reste sur une recette classique homogène, et ce lien ne s'explique ni par la profondeur ni par le nombre de paramètres (corrélation partielle de Spearman entre ERF $r_{50}$ et Shape-Sens : $\rho = +0{,}86$ sur 16 modèles). Dès qu'on inclut les architectures récentes, la situation change : leur ERF n'est pas plus grand que celui d'un ResNet classique (il sature : $r_{90}$ de 95 à 103~px à 224~px, ce qui limite les corrélations), mais leur sensibilité à la forme bondit (0,84 à 0,88, contre 0,56 pour ResNet-50). Le témoin ResNet ré-entraîné montre que l'essentiel de ce gain vient d'abord de la recette moderne (Shape-Sens de 0,56 à 0,78 à architecture identique, soit +22 points), via des augmentations fortes et une régularisation plus poussée (\figref{fig:recette}). Les grands noyaux apportent bien un gain supplémentaire à recette comparable (+6 à +9 points), contrairement aux convolutions séparables seules.
 
 Le contrôle par la précision globale affine ce résultat. À niveau de précision comparable, la corrélation entre l'ERF et la sensibilité à la forme disparaît presque totalement, alors que l'anticorrélation entre l'ERF et la texture reste marquée ($\rho = -0{,}65$).
 
 Il faut tout de même rester prudent modèle par modèle : en calculant les intervalles de confiance par bootstrap sur les classes plutôt que sur les images, l'incertitude s'élargit nettement (\tabref{tab:synthese}). Seuls les BagNet, AlexNet et deux VGG penchent clairement vers la texture, et seuls ConvNeXt et UniRepLKNet, qui associent grands noyaux et recette moderne, se détachent vraiment côté forme.
 
-L'expérience from scratch confirme cet effet au niveau causal (\figref{fig:causal}). À recette gelée, agrandir le noyau ou dilater la convolution élargit bien l'ERF sans augmenter la sensibilité brute à la forme : c'est la sensibilité à la texture qui chute fortement (de 0,61 pour R1 à 0,44 pour R3, et 0,33 avec la dilatation), ce qui fait progresser Shape-Pref (de 0,41 à 0,46--0,47). Doubler les paramètres en convolution dense sans élargir l'ERF n'apporte rien. À champ réceptif égal, la dilatation réduit le plus la dépendance aux textures, mais un noyau continu préserve mieux les contours fins.
+L'expérience from scratch soutient cet effet à recette fixe (\figref{fig:causal}). À recette gelée, agrandir le noyau ou dilater la convolution élargit bien l'ERF sans augmenter la sensibilité brute à la forme : c'est la sensibilité à la texture qui chute fortement (de 0,61 pour R1 à 0,44 pour R3, et 0,33 avec la dilatation), ce qui fait progresser Shape-Pref (de 0,41 à 0,46--0,47). Ces runs n'ont qu'une graine et leur précision baisse de R1 à R4 (55,6 à 44,8\,\%), mais R5 reproduit la chute de texture à précision intacte (54,4\,\%). Doubler les paramètres en convolution dense sans élargir l'ERF n'apporte rien. À champ réceptif égal, la dilatation réduit le plus la dépendance aux textures, mais un noyau continu préserve mieux les contours fins.
 
 \section{Conclusion}
 
 Les CNN ne sont pas condamnés au biais de texture : forme et texture obéissent à deux effets distincts.
 \begin{itemize}[leftmargin=*]
 \item La recette d'entraînement moderne fait surtout progresser la reconnaissance de la forme (+22 points sur ResNet-50), avec un bonus des grands noyaux (+6 à +9 points).
-\item Élargir le champ réceptif effectif réduit causalement l'appui du réseau sur les textures locales, sans gain direct sur la forme.
+\item À recette fixe, élargir le champ réceptif effectif réduit l'appui du réseau sur les textures, sans gain sur la forme.
 \end{itemize}
-En clair, sur les CNN étudiés, la recette semble être le premier levier de la forme et le champ réceptif celui de la texture ; ces tendances restent à confirmer sur d'autres architectures, données et graines.
+En clair, sur les CNN étudiés, la recette semble être le premier levier de la forme et le champ réceptif celui de la texture ; ces tendances restent à confirmer à plus grande échelle, sur d'autres architectures et graines.
 
 \vspace{4pt}
 \begingroup
