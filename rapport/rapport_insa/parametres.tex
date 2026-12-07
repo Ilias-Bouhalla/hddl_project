@@ -1,10 +1,10 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % PARAMETRES DU RAPPORT — BE HDDL (INSA TOULOUSE)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\INSATitre{Les CNN s'appuient-ils sur la texture plutôt que la forme ?}
-\INSASousTitre{Champ réceptif effectif, méthode d'entraînement et validation causale sous REFINED-BIAS}
-\INSANom{Bouhalla, Tom Frachet, Yacine Meziani}
-\INSAPrenom{Ilias}
+\INSATitre{Do CNNs Rely on Texture Rather Than Shape?}
+\INSASousTitre{Champ réceptif effectif, recette d'entraînement et biais de texture sous REFINED-BIAS}
+\INSANom{Ilias Bouhalla, Tom Frachet, Yacine Meziani}
+\INSAPrenom{}
 \INSAMail{github.com/Ilias-Bouhalla/hddl\_project}
 \INSAEncadrant{BE HDDL — Apprentissage Profond Haute Dimension}
 \INSATuteur{INSA Toulouse — Département GMM}
@@ -12,40 +12,8 @@
 \INSAStage{BE HDDL — Rapport}
 \INSADate{Décembre 2026}
 \INSAConfidentiel{False}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% DEUXIEME PAGE
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\INSADisclaimer{
-\subsection*{Code et reproductibilité}
-L'ensemble du code d'évaluation, des contrats de données (\texttt{results/schema.md}), des résultats bruts ($126\,000$ prédictions), des notebooks d'analyse et du protocole d'entraînement causal est disponible sur la branche \texttt{main} du dépôt GitHub :\\
-\href{https://github.com/Ilias-Bouhalla/hddl_project}{\texttt{https://github.com/Ilias-Bouhalla/hddl\_project}}
-}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% RESUME GRAND PUBLIC (<= 1500 signes)
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\INSATextIntro{
-Comment une intelligence artificielle reconnaît-elle un éléphant ou une horloge sur une photo ? Se fie-t-elle à la \textbf{silhouette globale} de l'objet (sa \textit{forme}) ou à des \textbf{motifs locaux répétés} (sa \textit{texture}, comme la peau ou les rayures) ?
-
-Longtemps, on a cru que les réseaux de neurones convolutifs (CNN) étaient presque entièrement « biaisés texture », à partir d'images hybrides artificielles (ex. un chat à peau d'éléphant). Dans ce projet, nous réévaluons cette question sur \textbf{21 CNN} — des architectures classiques (\texttt{BagNet}, \texttt{VGG}, \texttt{ResNet}) jusqu'aux réseaux modernes à grands noyaux (\texttt{ConvNeXt}, \texttt{RepLKNet}, \texttt{UniRepLKNet}) — grâce au benchmark \textbf{REFINED-BIAS} (contours seuls vs mosaïques de patchs).
-
-Nous mesurons la taille réelle de la zone d'image regardée par chaque réseau (\textbf{champ réceptif effectif, ERF}), isolons statistiquement les facteurs confondants (profondeur, paramètres, précision Top-1, méthode d'entraînement) et réalisons une \textbf{expérience causale \textit{from scratch}} (\texttt{ConvNeXtMicro} sur 100 classes).
-
-\textbf{Conclusion :} le mécanisme est dual. La \textbf{méthode d'entraînement moderne} est le levier n°1 pour améliorer la reconnaissance de forme ($+0{,}22$ MRR à architecture fixe), tandis qu'élargir le \textbf{champ réceptif effectif} réduit causalement la dépendance aux textures locales ($-0{,}28$ MRR \textit{from scratch}).
-}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% COPYRIGHT
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\INSACopyright{
-\subsection*{Licence}
-\textcopyright~[CC BY-NC-SA 4.0] Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International\\
-{\bf Dépôt :} \texttt{\INSAMail}
-}
-
-%%%%%%%%%%%%%%%%%%%%%%%
-% FICHIERS DU RAPPORT
-%%%%%%%%%%%%%%%%%%%%%%%
+\INSADisclaimer{}
+\INSATextIntro{}
+\INSACopyright{}
 \INSAMainFile{corps}
-\INSAAppendice{annexes}
+\INSAAppendice{}

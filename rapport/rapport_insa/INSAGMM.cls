@@ -40,7 +40,7 @@
 \graphicspath{{Images/}{./}} % Specifies where to look for included images (trailing slash required)
 
 \setlength{\parindent}{0pt} % Paragraph indentation
-\setlength{\parskip}{10pt} % Vertical space between paragraphs
+\setlength{\parskip}{5pt} % Vertical space between paragraphs
 
 \usepackage[bottom, hang]{footmisc} % Force footnotes to the bottom of the page and to the left margin
 \setlength{\footnotemargin}{6pt} % Horizontal space between the footnote marker and text
@@ -60,14 +60,14 @@
 %----------------------------------------------------------------------------------------
 
 \usepackage[
-	top=3cm, % Top margin
-	bottom=3cm, % Bottom margin
-	left=2cm, % Left margin
-	right=7.25cm, % Right margin
+	top=2.3cm, % Top margin
+	bottom=2.0cm, % Bottom margin
+	left=1.8cm, % Left margin
+	right=7.05cm, % Right margin
 	marginparwidth=4.25cm, % Width of the large right margin (sidebar) content
 	marginparsep=1cm, % Padding between the main text and the large right margin (sidebar)
-	footskip=1.5cm, % Space from the bottom margin to the baseline of the footer
-	headsep=0.8cm, % Space from the top margin to the baseline of the header
+	footskip=1.1cm, % Space from the bottom margin to the baseline of the footer
+	headsep=0.55cm, % Space from the top margin to the baseline of the header
 	headheight=1cm, % Height of the header
 	%showframe % Uncomment to show frames around the margins for debugging purposes
 ]{geometry}
@@ -140,11 +140,11 @@
 }
 
 \fancyhead[C]{%
- \makebox[\headwidth][c]{\INSATitre}%
+ \makebox[\headwidth][c]{\small\INSATitre}%
 }
 
 \fancyhead[R]{%
-  \raisebox{-0.5cm}{\includegraphics[height=1cm]{MiniLogo.png}}%
+  \small\color{gray}\textsb{BE HDDL — GMM}%
 }
 
 \fancyfoot[L]{} % Left footer
