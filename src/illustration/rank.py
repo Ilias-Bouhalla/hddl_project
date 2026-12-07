@@ -23,12 +23,12 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 try:
-    from src.models_list import PAPER_CNN_MODELS
+    from src.models_list import ALL_CNN_MODELS, PAPER_CNN_MODELS
 except ImportError:
     import sys
 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from models_list import PAPER_CNN_MODELS
+    from models_list import ALL_CNN_MODELS, PAPER_CNN_MODELS
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 RANKS_CSV = ROOT_DIR / "results" / "ranks.csv"
@@ -40,6 +40,8 @@ FAMILY_COLORS = {
     "vgg": "#2ca02c",
     "resnet": "#1f77b4",
     "inception": "#9467bd",
+    "depthwise_3x3": "#17becf",
+    "large_k": "#e377c2",
 }
 
 
@@ -47,7 +49,7 @@ def load_ranks_df(csv_path: str | Path = RANKS_CSV) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
     df["rr"] = 1.0 / df["rank"].astype(float)
     df["family"] = df["model"].map(
-        lambda m: PAPER_CNN_MODELS.get(m, {}).get("family", "other")
+        lambda m: ALL_CNN_MODELS.get(m, {}).get("family", "other")
     )
     df["paper_rf"] = df["model"].map(
         lambda m: PAPER_CNN_MODELS.get(m, {}).get("paper_rf", np.nan)
@@ -76,7 +78,7 @@ def plot_shape_vs_texture(df: pd.DataFrame, out_dir: Path) -> Path:
     summary = df.groupby(["model", "cue"], as_index=False)["rr"].mean()
     piv = summary.pivot(index="model", columns="cue", values="rr").reset_index()
     piv["family"] = piv["model"].map(
-        lambda m: PAPER_CNN_MODELS.get(m, {}).get("family", "other")
+        lambda m: ALL_CNN_MODELS.get(m, {}).get("family", "other")
     )
 
     fig, ax = plt.subplots(figsize=(8, 6.5), dpi=150)
@@ -96,6 +98,13 @@ def plot_shape_vs_texture(df: pd.DataFrame, out_dir: Path) -> Path:
         "resnet50": (-42, 6),
         "resnet34": (6, -9),
         "resnet18": (6, 4),
+        "replknet31b": (-58, 7),
+        "convnext_tiny.fb_in1k": (-75, -13),
+        "unireplknet_t": (-55, -13),
+        "mobilenetv3_large_100.ra_in1k": (5, 7),
+        "mobilenet_v2": (-62, -12),
+        "legacy_xception": (-78, -11),
+        "resnet50.a1_in1k": (-98, -3),
     }
     for _, row in piv.iterrows():
         ax.annotate(
@@ -128,7 +137,7 @@ def plot_mrr_bars_and_rf(df: pd.DataFrame, out_dir: Path) -> Path:
     summary = df.groupby(["model", "cue"], as_index=False)["rr"].mean()
     piv = summary.pivot(index="model", columns="cue", values="rr")
     piv["rf"] = [PAPER_CNN_MODELS.get(m, {}).get("paper_rf", np.nan) for m in piv.index]
-    piv["family"] = [PAPER_CNN_MODELS.get(m, {}).get("family", "other") for m in piv.index]
+    piv["family"] = [ALL_CNN_MODELS.get(m, {}).get("family", "other") for m in piv.index]
     piv = piv.sort_values("shape", ascending=True)
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.8), dpi=150)
@@ -217,7 +226,7 @@ def plot_texture_by_grid(df: pd.DataFrame, out_dir: Path) -> Path:
     ax.set_xscale("log", base=2)
     ax.set_xticks(grids)
     ax.set_xticklabels([f"{g}×{g}" for g in grids])
-    ax.set_ylim(0.15, 1.0)
+    ax.set_ylim(0.1, 1.0)
     ax.set_xlabel("Taille de la grille de patchs")
     ax.set_ylabel("Texture-Sens (MRR)")
     ax.set_title("Texture-Sens par taille de grille (artefact de mélange de patchs)")
