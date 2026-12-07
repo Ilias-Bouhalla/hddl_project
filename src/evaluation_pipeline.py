@@ -53,6 +53,17 @@ def append_rows(csv_path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+def drop_rows(csv_path: Path, model_name: str, cue: str) -> None:
+    if not csv_path.is_file():
+        return
+    with csv_path.open("r", newline="", encoding="utf-8") as f:
+        kept = [r for r in csv.DictReader(f) if (r["model"], r["cue"]) != (model_name, cue)]
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
+        writer.writeheader()
+        writer.writerows(kept)
+
+
 def evaluate_model(
     model_name: str,
     csv_path: Path = CSV_PATH,
@@ -111,6 +122,8 @@ def evaluate_model(
                     )
                     rr_values.append(1.0 / rank)
 
+            if force:
+                drop_rows(csv_path, model_name, cue)
             append_rows(csv_path, rows)
             scores[cue] = float(np.mean(rr_values))
             print(f"{model_name} | {cue}-sens (MRR) : {scores[cue]:.4f}")
