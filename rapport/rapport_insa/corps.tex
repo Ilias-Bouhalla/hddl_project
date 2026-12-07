@@ -1,82 +1,75 @@
 \begin{fullwidth}
 \sloppy
 
-\section{Introduction et contexte}
+\section{Introduction et problématique}
 
-Comprendre si les réseaux de neurones convolutifs (CNN) reconnaissent les objets à partir de leur silhouette globale (la \textit{forme}) ou de motifs locaux répétés (la \textit{texture}) est un enjeu central de robustesse en vision par ordinateur. En 2019, Geirhos et al.~\cite{geirhos2019imagenet} ont popularisé l'idée d'un fort biais de texture à l'aide du protocole \textit{cue-conflict}, qui superpose par transfert de style la texture d'une classe sur la forme d'une autre : dans ce cadre, un \texttt{ResNet-50} entraîné sur ImageNet n'atteint qu'un biais de forme de $22\,\%$.
+Savoir si les réseaux de neurones convolutifs reconnaissent les objets par leur silhouette globale (\textit{forme}) ou par des motifs locaux répétés (\textit{texture}) est un enjeu clé de généralisation et de robustesse en vision par ordinateur. À l'aide du protocole \textit{cue-conflict} (superposition par transfert de style de la texture d'une catégorie sur les contours d'une autre), Geirhos et al.~\cite{geirhos2019imagenet} ont imposé l'idée que les architectures convolutives standard privilégieraient massivement la texture au détriment de la structure globale.
 
-En 2026, Kim et al.~\cite{kim2026refinedbias} remettent en cause cette conclusion avec le benchmark \textbf{REFINED-BIAS}. En éliminant le transfert de style et en évaluant séparément la forme (contours seuls) et la texture (mosaïques de patchs mélangés) sur les $1\,000$ classes d'ImageNet, le même \texttt{ResNet-50} se révèle quasiment équilibré. Les auteurs observent alors, sur 14 architectures classiques, une corrélation marquée entre la taille du champ réceptif (RF) et la sensibilité à la forme. Cependant, cette étude ne couvre aucun CNN moderne (ConvNeXt, grands noyaux), s'appuie sur un RF théorique qui sature rapidement au-delà de la taille d'image, et n'isole pas l'effet de la précision globale ni de la recette d'entraînement.
+Le benchmark \textbf{REFINED-BIAS}~\cite{kim2026refinedbias} remet en question ce constat en éliminant le transfert de style pour évaluer séparément des contours épurés et des mosaïques de textures mélangées : les réseaux classiques s'y révèlent bien plus équilibrés, avec un lien marqué entre champ réceptif et sensibilité à la forme. Trois limites subsistent néanmoins : l'absence des architectures modernes à grands noyaux, l'emploi d'un champ réceptif théorique purement géométrique qui sature vite, et la confusion entre l'effet propre de l'architecture, la méthode d'entraînement et la précision globale.
 
-L'objectif de ce projet est de répondre à une question précise : \textbf{lorsqu'on intègre des CNN modernes et qu'on contrôle les facteurs confondants, la taille du champ réceptif effectif explique-t-elle réellement la sensibilité à la forme et à la texture ?}
+\textbf{Question centrale.} \textit{Lorsqu'on mesure l'étendue spatiale réellement exploitée par les poids appris, que l'on intègre les architectures modernes et que l'on contrôle statistiquement puis causalement les facteurs confondants, quel est le rôle véritable du champ réceptif face à la méthode d'entraînement dans l'équilibre forme-texture~?}
 
-\section{Plan d'expérience}
+\section{Démarche expérimentale}
 
-Pour garantir la reproductibilité et éviter tout biais d'interprétation, le protocole s'articule en trois étapes reliées par des contrats de données vérifiés automatiquement (\gh{src/validate_contracts.py}{validate\_contracts.py}) :
-
-\begin{enumerate}
-    \item \textbf{Évaluation découplée sur 21 CNN ImageNet-1K} (\gh{src/evaluation_pipeline.py}{evaluation\_pipeline.py}). Nous avons reproduit les 14 CNN classiques du papier de référence (\texttt{BagNet}, \texttt{AlexNet}, \texttt{VGG}, \texttt{ResNet}, \texttt{InceptionV3}) et ajouté 7 architectures plus récentes ou \textit{depthwise} (\texttt{MobileNetV2/V3}, \texttt{Xception}, \texttt{ResNet-50 A1}, \texttt{ConvNeXt-Tiny}, \texttt{RepLKNet-31B}, \texttt{UniRepLKNet-T}), toutes entraînées uniquement sur ImageNet-1K et évaluées en $224{\times}224$ px. Les sensibilités \texttt{Shape-Sens} et \texttt{Texture-Sens} sont mesurées par \textit{Mean Reciprocal Rank} ($\text{MRR} = \frac{1}{N}\sum 1/r_i$) sur $3\,000$ images de contours et $3\,000$ mosaïques de texture ($126\,000$ prédictions enregistrées dans \gh{results/ranks.csv}{ranks.csv}).
-    \item \textbf{Mesure du champ réceptif effectif (ERF)} (\gh{src/erf.py}{erf.py}). Le RF théorique dépassant déjà $224$ px dès \texttt{ResNet-50}, nous mesurons l'ERF~\cite{luo2016understanding} par rétropropagation du gradient depuis le neurone central de la dernière carte de caractéristiques sur 100 images fixes (\gh{results/erf_images.txt}{erf\_images.txt}), résumé par les rayons $r_{50}$ et $r_{90}$ contenant $50\,\%$ et $90\,\%$ de la masse du gradient.
-    \item \textbf{Contrôles statistiques et explicabilité} (\gh{src/meta.py}{meta.py}, \gh{src/analysis.py}{analysis.py}, \gh{src/testHypothese/rf_vs_depth_params.py}{rf\_vs\_depth\_params.py}). Chaque modèle est caractérisé (paramètres, profondeur, type de convolution, noyau maximal, précision \texttt{top1}). Quatre garde-fous sont appliqués : (i) corrélations de Spearman partielles contrôlant profondeur, paramètres, recette et \texttt{top1} (plus comparaisons iso-paramètres et iso-accuracy) ; (ii) décomposition de \texttt{Texture-Sens} par taille de grille ($4{\times}4$ à $32{\times}32$) ; (iii) IC à $95\,\%$ par bootstrap sur les 10 classes par indice ; (iv) \texttt{Grad-CAM} et décalage de la forme vers le bord (\gh{src/testHypothese/shift_border_test.py}{shift\_border\_test.py}).
-\end{enumerate}
-
-\section{Résultats et enseignements}
-
-La chaîne d'évaluation reproduit à l'identique la référence \texttt{ResNet-50} (\textit{torchvision} V1) publiée dans~\cite{kim2026refinedbias} ($\text{Shape-Sens} = 0{,}563$, $\text{Texture-Sens} = 0{,}568$). Le tableau~\ref{tab:synthese} présente les architectures les plus représentatives, et la figure~\ref{fig:erf} compare l'ERF mesuré aux sensibilités sur l'ensemble des 21 modèles (analyse complète dans \gh{notebooks/analyse_volet_c_reel.ipynb}{analyse\_volet\_c\_reel.ipynb}).
-
-\noindent\begin{minipage}{\linewidth}
-\centering
-\renewcommand{\arraystretch}{1.1}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}llccccc@{}}
-\toprule
-Modèle & Recette & Top-1 & ERF $r_{50}$ (px) & Shape-Sens & Texture-Sens & Biais net (IC 95\,\% classe) \\
-\midrule
-\texttt{bagnet9} & classique & 0,464 & 2,3 & 0,052 & 0,720 & Texture ($[-0{,}80, -0{,}53]$) \\
-\texttt{resnet50} & classique & 0,762 & 59,2 & 0,563 & 0,568 & Équilibré ($[-0{,}20, +0{,}19]$) \\
-\texttt{inception\_v3} & classique & 0,775 & 64,7 & 0,676 & 0,488 & Forme ($[+0{,}02, +0{,}39]$) \\
-\texttt{resnet50.a1\_in1k} & moderne & 0,804 & 55,7 & 0,785 & 0,687 & Indéterminé ($[-0{,}02, +0{,}22]$) \\
-\texttt{replknet31b} & moderne & 0,835 & 60,3 & 0,844 & 0,721 & Indéterminé ($[-0{,}00, +0{,}23]$) \\
-\texttt{convnext\_tiny.fb} & moderne & 0,821 & 60,0 & 0,856 & 0,713 & Forme ($[+0{,}04, +0{,}25]$) \\
-\texttt{unireplknet\_t} & moderne & 0,832 & 51,2 & 0,878 & 0,628 & Forme ($[+0{,}15, +0{,}36]$) \\
-\bottomrule
-\end{tabular}%
-}
-\vspace{-4pt}
-\captionof{table}{Synthèse des modèles clés parmi les 21 CNN évalués. Le biais net indique si $0$ est exclu de l'IC 95\,\% de $\text{Shape-Sens} - \text{Texture-Sens}$ au niveau classe.}
-\label{tab:synthese}
-\end{minipage}
-
-\medskip
-\noindent\begin{minipage}{\linewidth}
-\centering
-\includegraphics[width=0.86\linewidth]{../../results/figures/hypotheses/h3_recipe_and_rf_vs_erf.png}
-\vspace{-4pt}
-\captionof{figure}{Gauche : décomposition recette (\texttt{tv1} $\to$ \texttt{A1}) vs grands noyaux (\texttt{RepLKNet}, \texttt{ConvNeXt}, \texttt{UniRepLKNet}). Droite : ERF $r_{90}$ face à \texttt{Shape-Sens} sur les 21 CNN selon la recette : les CNN modernes n'ont pas un ERF plus grand que \texttt{ResNet-50}, mais dominent nettement en forme.}
-\label{fig:erf}
-\end{minipage}
-\medskip
-
-L'analyse conjointe des 21 modèles conduit à quatre enseignements clairs :
+Notre méthodologie s'articule en trois volets complémentaires pour passer de la corrélation à la causalité :
 
 \begin{itemize}
 \setlength{\itemsep}{2pt}
-\setlength{\parskip}{0pt}
-    \item \textbf{Effets additifs : l'ERF domine à recette fixe, puis la recette et les grands noyaux prennent le relais.} En contrôlant recette, profondeur et paramètres sur les 21 CNN, l'ERF reste fortement corrélé (\texttt{ERF} $r_{50}$ partiel : $\rho = +0{,}81$ en forme, $-0{,}77$ en texture ; et à \texttt{top1} contrôlé, le RF théorique conserve $\rho = +0{,}92$ sur la préférence forme). Mais au-delà de \texttt{ResNet-18}, l'ERF sature en $224{\times}224$ ($r_{50} \approx 51$--$67$ px), si bien que sur les 21 modèles mélangés, $\text{ERF} \leftrightarrow \text{Shape-Sens}$ à \texttt{top1} contrôlé chute fortement ($\rho \approx +0{,}08$ à $+0{,}21$). Deux facteurs additifs expliquent alors le gain en forme : la recette moderne (\texttt{ResNet-50} \texttt{tv1} $\to$ \texttt{A1} : $+22{,}2$ pts sans agrandir l'ERF) et les \textbf{grands noyaux} ($+5{,}9$ à $+9{,}3$ pts au-dessus de \texttt{ResNet-50 A1}), alors que le \textit{depthwise} $3{\times}3$ seul (\texttt{MobileNetV2/V3}, \texttt{Xception}) ne suffit pas.
-    \item \textbf{L'ERF pilote la baisse de texture (hors artefact de grille) et la robustesse au bord.} Contrairement à la forme, l'anticorrélation $\text{ERF} \leftrightarrow \text{Texture-Sens}$ résiste au contrôle par \texttt{top1} ($\rho_{\text{partiel}} = -0{,}68$), y compris sur les grosses grilles $4{\times}4$ ($-0{,}63$ vs $-0{,}27$ sur $32{\times}32$), écartant un pur artefact de petits patchs. De plus, décaler la forme vers un coin (\texttt{shift\_border\_test.py}) fait tomber \texttt{ResNet-50} sous sa sensibilité texture ($0{,}410 < 0{,}568$), tandis que \texttt{RepLKNet-31B} et \texttt{UniRepLKNet-T} restent dominés par la forme.
-    \item \textbf{Le bootstrap par classe impose de la prudence.} En rééchantillonnant les 10 classes de chaque indice, les intervalles de confiance sont environ $12\times$ plus larges qu'au niveau image. Seuls les \texttt{BagNet} apparaissent nettement biaisés texture, et seuls \texttt{ConvNeXt-Tiny}, \texttt{UniRepLKNet-T} et \texttt{InceptionV3} présentent un biais forme significatif ; \texttt{ResNet-50}, \texttt{ResNet-50 A1} et \texttt{RepLKNet-31B} restent dans la marge d'incertitude.
-    \item \textbf{Vers une validation causale.} Les modèles pré-entraînés mêlant architecture et recette, un protocole d'entraînement contrôlé \textit{from scratch} (\texttt{MicroConvNeXt} sur 100 classes, noyaux $3{\times}3$ à $31{\times}31$ et branche dilatée) a été préparé dans \gh{src/train/train_causal.py}{train\_causal.py} pour séparer causalement grand noyau et grand champ réceptif.
+    \item \textbf{Évaluation découplée d'un panel complet d'architectures.} Reproduction des réseaux classiques (champ réceptif borné \textit{BagNet}, architectures denses \textit{AlexNet}, \textit{VGG}, \textit{ResNet}, multi-échelles \textit{Inception}), extension aux convolutions séparables légères (\textit{MobileNet}, \textit{Xception}), aux grands noyaux modernes (\textit{ConvNeXt}~\cite{liu2022convnext}, \textit{RepLKNet}~\cite{ding2022replknet}, \textit{UniRepLKNet}~\cite{ding2024unireplknet}) et à un témoin clé : une architecture \textit{ResNet} standard ré-entraînée selon une méthode moderne fortement régularisée~\cite{wightman2021resnet}.
+    \item \textbf{Mesure empirique du champ réceptif effectif.} Plutôt que le champ réceptif théorique — insensible aux poids appris et saturé avec la profondeur —, nous mesurons le \textit{champ réceptif effectif} (ERF)~\cite{luo2016understanding} par rétropropagation du gradient depuis l'activation centrale de la dernière carte spatiale sur un jeu d'images figé commun.
+    \item \textbf{Contrôle des confondants et intervention causale.} Neutralisation de la profondeur, de la capacité, de la méthode d'entraînement et de la précision globale par corrélations partielles de Spearman ; tests de granularité des mosaïques, de décalage de l'objet au bord et de rééchantillonnage par catégorie ; puis entraînement \textit{from scratch} d'architectures contrôlées sous une méthode gelée où seule l'opération spatiale varie (taille du noyau, dilatation à champ réceptif égal, ou convolution dense contre séparable).
 \end{itemize}
 
 \vspace{2pt}
+\noindent\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=0.92\linewidth]{../figures/fig1_insa_observational.png}
+\vspace{-5pt}
+\captionof{figure}{\textbf{Panorama observationnel.} \textit{Gauche :} séparation entre l'effet d'une méthode d'entraînement moderne à architecture fixe et le gain additionnel des grands noyaux. \textit{Droite :} évolution conjointe des sensibilités forme et texture selon le rayon central du champ réceptif effectif et significativité du biais net par rééchantillonnage sur les catégories.}
+\label{fig:obs}
+\end{minipage}
+
+\section{Résultats et enseignements scientifiques}
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=0.92\linewidth]{../figures/fig2_insa_confounders_causal.png}
+\vspace{-5pt}
+\captionof{figure}{\textbf{Contrôle des confondants et preuve causale.} \textit{Gauche :} corrélations partielles de Spearman isolant l'effet propre du champ réceptif effectif et de la séparabilité par canal. \textit{Droite :} protocole causal \textit{from scratch} à architecture et méthode d'entraînement strictement identiques faisant varier uniquement le noyau spatial, la dilatation ou la densité des connexions.}
+\label{fig:causal}
+\end{minipage}
+
+\vspace{2pt}
+La lecture croisée de l'analyse observationnelle (Figure~\ref{fig:obs}) et de l'intervention causale (Figure~\ref{fig:causal}) dégage quatre enseignements :
+
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+    \item \textbf{Mécanisme dual entre méthode d'entraînement et grands noyaux.} À méthode classique homogène, l'ERF prédit fortement le compromis forme-texture indépendamment de la profondeur ou du volume de paramètres. Dès que l'ERF couvre l'essentiel de l'image, le bond des réseaux récents sur la forme provient d'abord de la méthode d'entraînement moderne (augmentations fortes et régularisation) sans élargir l'ERF (Figure~\ref{fig:obs}A). À méthode moderne comparable, les grands noyaux apportent un gain structurel net, contrairement aux petites convolutions séparables seules (Figure~\ref{fig:causal}A).
+    \item \textbf{L'ERF agit principalement comme un réducteur de dépendance à la texture.} À précision globale fixée, l'effet direct de l'ERF sur la forme s'estompe tandis que son anticorrélation avec la sensibilité à la texture reste massive dès les mosaïques grossières, écartant un artefact de petits patchs (Figure~\ref{fig:causal}A). En outre, les grands noyaux préservent la dominance de la forme lorsque l'objet est décentré près des bords, là où un réseau standard bascule vers la texture sous l'effet du remplissage aux frontières.
+    \item \textbf{La validation causale dissocie étendue spatiale et continuité du noyau.} À recette et capacité gelées (Figure~\ref{fig:causal}B), agrandir le champ réceptif — par noyau élargi ou dilaté — réduit causalement la sensibilité à la texture et accroît la préférence relative pour la forme, alors que doubler les paramètres en convolution dense sans élargir l'ERF reste sans effet. À champ réceptif égal, la dilatation brise l'appui sur la texture mais un noyau plein préserve mieux les contours fins (sans effet de grille), tandis qu'un très grand noyau non reparamétré sur-apprend sans régularisation moderne.
+    \item \textbf{La variabilité inter-catégories impose de la prudence.} Le rééchantillonnage par catégorie élargit fortement l'incertitude par rapport à l'échelle image : seules les architectures à champ réceptif très contraint penchent avec certitude vers la texture, et seules celles combinant grands noyaux (ou branches multi-échelles) et entraînement moderne affichent une préférence significative pour la forme (Figure~\ref{fig:obs}B).
+\end{itemize}
+
+\vspace{3pt}
+\noindent\fcolorbox{INSA}{INSA!7}{%
+\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small
+\textbf{\color{INSA}Synthèse.} Les réseaux convolutifs ne sont pas condamnés au biais de texture : \textbf{la méthode d'entraînement moderne constitue le levier majeur de la reconnaissance de forme}, tandis que \textbf{l'élargissement du champ réceptif effectif réduit causalement la dépendance aux textures locales}, avec un compromis optimal lorsque des noyaux larges et continus s'accompagnent d'une reparamétrisation et d'une régularisation adaptées.
+}}
+
+\vspace{2pt}
 \begingroup
-\footnotesize
-\renewcommand{\refname}{\normalsize Références}
-\begin{thebibliography}{3}
-\setlength{\itemsep}{1pt}
+\scriptsize
+\renewcommand{\refname}{\small Références}
+\begin{thebibliography}{7}
+\setlength{\itemsep}{0pt}
 \setlength{\parskip}{0pt}
-\bibitem{geirhos2019imagenet} R.~Geirhos et al., \textit{ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness}, ICLR 2019.
-\bibitem{kim2026refinedbias} P.~Kim et al., \textit{On the Reliability of Cue Conflict and Beyond (REFINED-BIAS)}, arXiv:2603.10834, 2026.
-\bibitem{luo2016understanding} W.~Luo et al., \textit{Understanding the Effective Receptive Field in Deep Convolutional Neural Networks}, NeurIPS 2016.
+\bibitem{geirhos2019imagenet} R.~Geirhos et al., \textit{ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness}, ICLR, 2019.
+\bibitem{kim2026refinedbias} P.~Kim et al., \textit{On the Reliability of Cue Conflict and Beyond (REFINED-BIAS)}, ECCV / arXiv:2603.10834, 2026.
+\bibitem{luo2016understanding} W.~Luo et al., \textit{Understanding the Effective Receptive Field in Deep Convolutional Neural Networks}, NeurIPS, 2016.
+\bibitem{wightman2021resnet} R.~Wightman, H.~Touvron, H.~Jégou, \textit{ResNet Strikes Back: An Improved Training Procedure in timm}, 2021.
+\bibitem{liu2022convnext} Z.~Liu et al., \textit{A ConvNet for the 2020s}, CVPR, 2022.
+\bibitem{ding2022replknet} X.~Ding et al., \textit{Scaling Up Your Kernels to 31x31: Revisiting Large Kernel Design in CNNs}, CVPR, 2022.
+\bibitem{ding2024unireplknet} X.~Ding et al., \textit{UniRepLKNet: A Universal Perception Large-Kernel ConvNet}, CVPR, 2024.
 \end{thebibliography}
 \endgroup
 
