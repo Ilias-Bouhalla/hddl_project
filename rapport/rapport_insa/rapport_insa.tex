@@ -24,6 +24,12 @@
 \usepackage{draftwatermark}
 \input{parametres}
 
+\hypersetup{linkcolor=INSA}
+\newcommand{\tabref}[1]{\hyperref[#1]{Tableau~\ref*{#1}}}
+\newcommand{\figref}[1]{\hyperref[#1]{Figure~\ref*{#1}}}
+\fancyfoot[C]{Page \thepage~/ \pageref*{lastpage}}
+\AtBeginDocument{\renewcommand{\tablename}{Tableau}}
+
 \ifthenelse{\equal{\INSAConfidentiel}{True}}{%
   \SetWatermarkText{Confidentiel}
   \SetWatermarkScale{0.6}
