@@ -147,9 +147,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("models", nargs="*")
     parser.add_argument("--all", action="store_true")
-    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--check", action="store_true", help="Contrôle BagNet/ResNet, n'écrit aucun fichier.")
     parser.add_argument("--plot", action="store_true")
     args = parser.parse_args()
+    if args.check and args.plot:
+        parser.error("--check n'écrit aucun fichier : --plot n'y est pas disponible.")
 
     check_models = ["bagnet9", "bagnet17", "bagnet33", "resnet18", "resnet50", "resnet152"]
     target_models = ALL_MODELS if args.all else (check_models if args.check else args.models)
@@ -158,14 +160,15 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     loader = build_erf_loader()
-    plot_set = {"bagnet17", "resnet50", "resnet152"} if args.check else (set(target_models) if args.plot else set())
+    plot_set = set(target_models) if args.plot else set()
     res: dict[str, tuple[float, float]] = {}
 
     for name in target_models:
         model = get_model(name, device=device)
         erf_map, n_img = compute_erf_map(model, loader, device=device)
         r50, r90 = erf_radii(erf_map)
-        update_erf_csv(ERF_CSV_PATH, name, r50, r90, n_img)
+        if not args.check:
+            update_erf_csv(ERF_CSV_PATH, name, r50, r90, n_img)
         res[name] = (r50, r90)
         print(f"{name:<15} | erf_r50_px={r50:6.2f} | erf_r90_px={r90:6.2f} | n={n_img}")
         if name in plot_set:

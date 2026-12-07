@@ -103,8 +103,8 @@ uv run python src/testHypothese/rf_vs_depth_params.py
 uv run python src/evaluation_pipeline.py --models resnet50 --force --out /tmp/ranks_check.csv
 uv run python src/evaluation_pipeline.py
 
-# 4. Relancer la mesure de l'ERF (check rapide BagNet/ResNet ou tous les modèles)
-uv run python src/erf.py --check --plot
+# 4. Relancer la mesure de l'ERF : contrôle BagNet/ResNet (n'écrit rien) ou tous les modèles (réécrit results/erf.csv)
+uv run python src/erf.py --check
 uv run python src/erf.py --all --plot
 
 # 5. Explicabilité (Grad-CAM / SmoothGrad) et test de décalage vers le bord
