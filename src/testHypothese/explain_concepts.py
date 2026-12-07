@@ -203,7 +203,7 @@ def main() -> None:
             if p.is_file():
                 img_paths.append(p)
             else:
-                img_paths.append(sorted(p.parent.glob("*.png"))[0])
+                img_paths.append(min(p.parent.glob("*.png")))
 
     cam_path, sal_path = render_comparison(args.models, img_paths)
     print(f"Grad-CAM   -> {cam_path}")

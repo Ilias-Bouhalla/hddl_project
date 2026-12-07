@@ -103,7 +103,7 @@ def erf_radii(erf_map: np.ndarray) -> tuple[float, float]:
     h, w = erf_map.shape
     norm_map = erf_map / erf_map.sum()
     yy, xx = np.indices((h, w))
-    cy, cx = int(round(float((yy * norm_map).sum()))), int(round(float((xx * norm_map).sum())))
+    cy, cx = round(float((yy * norm_map).sum())), round(float((xx * norm_map).sum()))
     masses = [float(norm_map[max(0, cy - r) : min(h, cy + r + 1), max(0, cx - r) : min(w, cx + r + 1)].sum()) for r in range(max(h, w))]
 
     def interp(target: float) -> float:

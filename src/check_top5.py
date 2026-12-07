@@ -88,7 +88,7 @@ def main():
         try:
             model = build().to(device)
             print(f"{name} : {top5_rate(model, loader, id_to_class, class_mapping, device):.2f}")
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError) as e:
             print(f"{name} : ÉCHEC ({type(e).__name__}: {e})")
         finally:
             model = None

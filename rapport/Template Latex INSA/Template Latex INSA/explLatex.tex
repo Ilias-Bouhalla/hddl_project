@@ -1,0 +1,173 @@
+
+\begin{fullwidth} 
+\section{Exemple d'utilisation}
+Cette section est en pleine page, elle est encadrée des balises \verb+\begin{fullwidth} + et \verb+\end{fullwidth}+, cela retire la marge sur le côté.
+\subsection{Une sous-section}
+Ceci est un exemple de sous-section
+\end{fullwidth}
+
+\section{Ecrire dans la marge}
+Pour écrire dans la marge, on peut faire des sidenotes\sidenote{Exemple de marque dans la page}
+Donec in elit ac ante vestibulum rhoncus. Pellentesque ligula tortor, aliquet malesuada nulla tristique vitae. Aliquam mi sem, varius eu pellentesque et, tristique nec quam. Vestibulum pellentesque in dui et venenatis. Sed malesuada elit pellentesque sapien aliquet porta. In at facilisis diam. Duis id ante tellus.\sidenote[][-1cm]{Cette note a été remontée de 1cm manuellement dans la page.}
+ Pellentesque ligula tortor, aliquet malesuada nulla tristique vitae. Aliquam mi sem, varius eu pellentesque et, tristique nec quam. Vestibulum pellentesque in dui et venenatis.\nonumsidenote{Cette note n'a pas de numéro, utile si elle doit être utilisée un peu n'importe où}
+ Sed malesuada elit pellentesque sapien aliquet porta. In at facilisis diam. Duis id ante tellus
+
+\section[Exemple idiot]{Exemple de section avec un gros titre,un peu idiot } % Use the optional parameter to the \section command to specify a shorter version of the title for the table of contents
+\section{Quotations}
+
+Proin mollis urna posuere fringilla. Curabitur finibus, neque vitae vestibulum vestibulum, dolor sapien tincidunt augue, vel porta mauris metus nec mauris. Integer erat magna, porta id erat sed, lacinia volutpat erat. Nulla fermentum tellus arcu, eu iaculis ipsum malesuada aliquam. Duis et lacus maximus, consectetur metus et, eleifend arcu. Vestibulum condimentum diam vitae diam tincidunt viverra.\sidenotequote[-1cm]{\textbf{\LARGE ``}Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent porttitor arcu luctus, imperdiet urna iaculis, mattis eros. Pellentesque iaculis odio vel nisl ullamcorper, nec faucibus ipsum molestie.\textbf{''}\\[4pt]\hfill--- John Smith, 1972} % Example margin quotation using the \sidenotequote custom command
+
+\begin{quote}
+	\textbf{\LARGE ``}Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent porttitor arcu luctus, imperdiet urna iaculis, mattis eros. Pellentesque iaculis odio vel nisl ullamcorper, nec faucibus ipsum molestie. Sed dictum nisl non aliquet porttitor. Etiam vulputate arcu dignissim, finibus sem et, viverra nisl. Aenean luctus congue massa, ut laoreet metus ornare in.\textbf{''}
+	
+	\hfill--- John Smith, 1972
+\end{quote}
+
+Suspendisse tempus odio sit amet volutpat suscipit. Pellentesque ornare libero lacus, non fringilla dolor placerat in. Ut maximus ullamcorper lectus, a pharetra mi sagittis aliquet. Scelerisque augue sed mi fringilla, vel dapibus ligula finibus. Sed ornare velit sem, ac venenatis velit dignissim. Vestibulum ultrices mi at tincidunt condimentum.
+
+%----------------------------------------------------------------------------------------
+%	TABLES
+%----------------------------------------------------------------------------------------
+
+\section{Table Examples}
+
+This statement automatically references the table below using its label: Table \ref{tab:example}.
+
+%------------------------------------------------
+
+\begin{margintable} % Use the margintable environment for tables to be output to the margin
+	\footnotesize % Reduce the font size in the table as space is at a premium
+	\caption{Margin table caption.}
+	\begin{tabular}{L{0.22\linewidth} C{0.22\linewidth} R{0.25\linewidth}}
+		\toprule
+		\textbf{Year} & \textbf{Qtr.} & \textbf{Perf.}\\
+		\midrule
+		20XX & Q1 & 0.5\%\\
+		20XX & Q2 & 26.5\%\\
+		20XX & Q1 & 35.4\%\\
+		20XX & Q4 & 41.3\%\\
+		\bottomrule
+	\end{tabular}
+\end{margintable}
+
+%------------------------------------------------
+
+\begin{table}[H] % [H] forces the table to be output where it is defined in the code (it suppresses floating)
+	\caption{Text block table caption.}
+	\begin{tabular}{L{0.35\linewidth} L{0.38\linewidth} L{0.16\linewidth}}
+		\toprule
+		\textbf{Prospect} & \textbf{Industry} & \textbf{Revenue} \\
+		\midrule
+		Gerlach Inc & Business Development & \$3M\\
+		Doyle and Sons & Law & \$1M\\
+		Heathcote Group & Consulting & \$12M\\
+		Goyette Inc & Advertising & \$5M\\
+		Holzdeppe GmbH & Manufacturing & \$23M\\
+		Bienias AG & Accounting & \$2.5M\\
+		\bottomrule
+	\end{tabular}
+	\label{tab:example}
+\end{table}
+
+%------------------------------------------------
+
+\begin{table*} % Use the table* environment for full width tables
+	\caption{Full width table caption.}
+	\begin{tabular}{C{0.03\linewidth} L{0.25\linewidth} L{0.27\linewidth} L{0.16\linewidth} L{0.16\linewidth}}
+		\toprule
+		\textit{\#} & \textbf{Prospect} & \textbf{Industry} & \textbf{Revenue} & \textbf{Employees} \\
+		\midrule
+		\textit{1} & Gerlach Inc & Business Development & \$3M & 65\\
+		\textit{2} & Doyle and Sons & Law & \$1M & 15\\
+		\textit{3} & Heathcote Group & Consulting & \$12M & 250\\
+		\textit{4} & Goyette Inc & Advertising & \$5M & 100\\
+		\textit{5} & Holzdeppe GmbH & Manufacturing & \$23M & 75\\
+		\textit{6} & Bienias AG & Accounting & \$2.5M & 40\\
+		\bottomrule
+	\end{tabular}
+\end{table*}
+
+%----------------------------------------------------------------------------------------
+%	FIGURES
+%----------------------------------------------------------------------------------------
+
+\section{Figure Examples}
+
+This statement automatically references the figure below using its label: Figure \ref{fig:example}.
+
+%------------------------------------------------
+
+\begin{marginfigure} % Use the marginfigure environment for figures to be output to the margin
+	\includegraphics[width=\linewidth]{MiniLogo.png}
+	\caption{Margin figure caption.}
+\end{marginfigure}
+
+%------------------------------------------------
+
+\begin{figure}[H] % [H] forces the figure to be output where it is defined in the code (it suppresses floating)
+	\includegraphics[width=\linewidth]{ARR.pdf}
+	\caption{Text block figure caption.}
+	\label{fig:example} % Label for referencing this figure in the text automatically
+\end{figure}
+
+%------------------------------------------------
+
+\begin{figure*} % Use the figure* environment for full width figures
+	\includegraphics[width=\linewidth]{ARR.pdf}
+	\caption{Full width figure caption.}
+\end{figure*}
+
+%----------------------------------------------------------------------------------------
+%	LISTS
+%----------------------------------------------------------------------------------------
+
+\section{List Examples}
+
+\subsection{Bullet Point List}
+
+\nonumsidenote{Bullet point lists can also be created in the margin. For these, we can remove the usual left margin to increase the available horizontal space:\\\medskip \begin{itemize}[leftmargin=*]\item Bullet item one. \item Bullet item two. \item Bullet item three.\end{itemize}}Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent porttitor arcu luctus, imperdiet urna iaculis, mattis eros. Pellentesque iaculis odio vel nisl ullamcorper, nec faucibus ipsum molestie. Sed dictum nisl non aliquet porttitor.
+
+\begin{itemize}
+	\item First bullet point item
+	\begin{itemize}
+		\item First indented bullet point item
+		\item Second indented bullet point item
+		\begin{itemize}
+			\item First second-level indented bullet point item
+			\item Second second-level indented bullet point item
+		\end{itemize}
+		\item Third indented bullet point item
+	\end{itemize}
+	\item Second bullet point item
+	\item Third bullet point item
+\end{itemize}
+
+Etiam vulputate arcu dignissim, finibus sem et, viverra nisl. Aenean luctus congue massa, ut laoreet metus ornare in. Nunc fermentum nisi imperdiet lectus tincidunt vestibulum at ac elit. Nulla mattis nisl eu malesuada suscipit.
+
+%----------------------------------------------------------------------------------------
+%	REFERENCING CITATIONS
+%----------------------------------------------------------------------------------------
+
+\section{Referencing Citations}
+
+This statement requires citation \autocite{Smith:2024jd}.
+
+This statement requires multiple citations \autocite{Smith:2024jd, Smith:2023qr}.
+
+This short citation is in the margin\sidecite{Smith:2023qr}.
+
+This long citation is in the margin\fullsidecite{Smith:2024jd}.
+
+This statement has an in-text citation: \textcite{Smith:2024jd}.
+
+%----------------------------------------------------------------------------------------
+%	LINKS
+%----------------------------------------------------------------------------------------
+
+\section{Link Examples}
+
+This is a URL link: \href{https://www.duckduckgo.com}{DuckDuckGo}.\nonumsidenote{Links can be clicked in the PDF to navigate to the linked website or email address.}
+
+This is a email link: \href{mailto:example@example.com}{example@example.com}.
+
+This is a monospaced URL link: \url{https://duckduckgo.com}.

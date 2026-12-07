@@ -1,13 +1,12 @@
 [project]
 name = "be-hddl"
 version = "0.1.0"
-description = "Add your description here"
+description = "Impact du champ réceptif effectif et de la recette d'entraînement sur le biais de texture des CNN sous REFINED-BIAS"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "datasets>=5.2.0",
     "huggingface-hub>=2.4.0",
-    "lightning>=2.6.6",
     "matplotlib>=3.11.2",
     "pandas>=3.1.2",
     "pillow>=13.0.0",
@@ -15,10 +14,13 @@ dependencies = [
     "timm>=1.0.31",
     "torch>=2.15.0",
     "torchvision>=0.29.2",
+    "tqdm>=4.66.0",
 ]
 
 [dependency-groups]
 dev = [
+    "ipykernel>=6.29.0",
+    "pytest>=8.0.0",
     "ruff>=0.17.6",
 ]
 

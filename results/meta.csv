@@ -3,10 +3,10 @@ bagnet9,bagnet,tv1,3,0,15.689,0.4636,Kim et al. 2026 Tab. C (arXiv 2603.10834),
 bagnet17,bagnet,tv1,3,0,16.213,0.5865,Kim et al. 2026 Tab. C (arXiv 2603.10834),
 bagnet33,bagnet,tv1,3,0,18.31,0.6421,Kim et al. 2026 Tab. C (arXiv 2603.10834),
 alexnet,alexnet,tv1,11,0,61.101,0.5655,torchvision model zoo AlexNet_Weights.IMAGENET1K_V1 (56.55 %),
-vgg11_bn,vgg,tv1,7,0,132.869,0.70374,timm results-imagenet.csv : vgg11_bn.tv_in1k @224px,vgg11_bn.tv_in1k
-vgg16,vgg,tv1,7,0,138.358,0.71594,timm results-imagenet.csv : vgg16.tv_in1k @224px,vgg16.tv_in1k
-vgg16_bn,vgg,tv1,7,0,138.366,0.73354,timm results-imagenet.csv : vgg16_bn.tv_in1k @224px,vgg16_bn.tv_in1k
-vgg19_bn,vgg,tv1,7,0,143.678,0.7423,timm results-imagenet.csv : vgg19_bn.tv_in1k @224px,vgg19_bn.tv_in1k
+vgg11_bn,vgg,tv1,3,0,132.869,0.70374,timm results-imagenet.csv : vgg11_bn.tv_in1k @224px,vgg11_bn.tv_in1k
+vgg16,vgg,tv1,3,0,138.358,0.71594,timm results-imagenet.csv : vgg16.tv_in1k @224px,vgg16.tv_in1k
+vgg16_bn,vgg,tv1,3,0,138.366,0.73354,timm results-imagenet.csv : vgg16_bn.tv_in1k @224px,vgg16_bn.tv_in1k
+vgg19_bn,vgg,tv1,3,0,143.678,0.7423,timm results-imagenet.csv : vgg19_bn.tv_in1k @224px,vgg19_bn.tv_in1k
 resnet18,resnet,tv1,7,0,11.69,0.69752,timm results-imagenet.csv : resnet18.tv_in1k @224px,resnet18.tv_in1k
 resnet34,resnet,tv1,7,0,21.798,0.73298,timm results-imagenet.csv : resnet34.tv_in1k @224px,resnet34.tv_in1k
 resnet50,resnet,tv1,7,0,25.557,0.76156,timm results-imagenet.csv : resnet50.tv_in1k @224px,resnet50.tv_in1k

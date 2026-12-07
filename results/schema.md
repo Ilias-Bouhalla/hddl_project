@@ -65,11 +65,9 @@ et pas dans un autre, c'est un bug, pas un détail.
 Pour que `erf_r50_px` et `erf_r90_px` soient comparables d'un modèle à
 l'autre, l'ERF doit être mesuré **sur les mêmes images pour tous les
 modèles** (Luo et al. 2016 : l'ERF dépend de l'entrée). La liste de ces
-images est figée dans `results/erf_images.csv`, écrite avant les mesures.
+images est figée dans `results/erf_images.txt`, écrite avant les mesures.
 
-### `results/erf_images.csv`
+### `results/erf_images.txt`
 
-- 100 images figees : 5 par classe, 10 classes par cue (50 forme + 50 texture).
-- Graine fixe `20261201`, tirage sur la liste des fichiers triee par nom : la selection est reproductible.
-- Le fichier porte une empreinte SHA-256 (16 premiers caracteres) : deux personnes qui regenerent la liste obtiennent la meme, et on verifie d un coup d oeil que tout le monde mesure l ERF sur les memes images.
-- Genere par `src/make_erf_images.py`.
+- 100 images figées : 50 images `shape` + 50 images `texture` (chemins relatifs depuis `third_party/refined-bias/refined_bias/datasets/`).
+- Graine fixe `42`, générée et lue par `src/erf.py` (`build_erf_loader`), et réutilisée à l'identique par `src/train/eval_causal.py`.

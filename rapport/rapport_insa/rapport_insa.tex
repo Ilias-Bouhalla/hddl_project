@@ -1,0 +1,104 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Rapport BE HDDL — Template INSA GMM (2 pages de contenu)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[
+	a4paper,
+	10pt,
+]{INSAGMM}
+
+\usepackage[provide=*,french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{pdfpages}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{INSA}{RGB}{229,38,19}
+
+\newcommand{\gh}[2]{\href{https://github.com/Ilias-Bouhalla/hddl_project/blob/main/#1}{\texttt{#2}}}
+
+% Titres un peu plus compacts pour tenir proprement sur 2 pages de contenu
+\titleformat{\section}[block]{\raggedright\large\bfseries\color{INSA}}{\thesection.}{5pt}{}[]
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+
+\usepackage{ifthen}
+\usepackage{draftwatermark}
+\input{parametres}
+
+\ifthenelse{\equal{\INSAConfidentiel}{True}}{%
+  \SetWatermarkText{Confidentiel}
+  \SetWatermarkScale{0.6}
+  \SetWatermarkColor[gray]{0.92}
+}{%
+  \SetWatermarkText{}
+  \SetWatermarkScale{0}
+  \SetWatermarkColor[gray]{1.}
+}
+
+\begin{document}
+
+%----------------------------------------------------------------------------------------
+%	PAGE DE GARDE (INSA TOULOUSE)
+%----------------------------------------------------------------------------------------
+\begingroup
+\thispagestyle{empty}
+\begin{fullwidth}
+\begin{tikzpicture}[remember picture,overlay]
+\node[inner sep=0pt] (background) at (current page.center) {\includegraphics[width=\paperwidth]{premierepage.pdf}};
+
+% Titre dans le cadre blanc principal
+\draw (-0.8,-2.8) node [anchor=north west,color=INSA,inner sep=0.8cm]{\huge\bfseries\sffamily
+\parbox[c][][t]{0.42\paperwidth}{\raggedright \INSATitre}};
+
+% Sous-titre strictement dans le cadre blanc inferieur gauche (largeur <= 0.28\paperwidth)
+\draw (-0.8,-6.3) node [anchor=north west,color=INSA,inner sep=0.8cm]{\normalsize\sffamily
+\parbox[c][][t]{0.28\paperwidth}{\raggedright \INSASousTitre}};
+
+% Illustration dans le cadre rouge
+\draw[color=INSA,ultra thick] (-0.8,-13.0) rectangle ++(10,-5) node[pos=.5,inner sep=0pt] {
+\includegraphics[width=9.92cm,height=4.92cm]{image.png}
+};
+
+% Bloc titre du rapport / etablissement
+\draw (-1.6,-18.2) node [anchor=north west,color=INSA,inner sep=0.8cm]{\sffamily
+\parbox[c][][t]{0.60\paperwidth}{
+{\Huge \bfseries \INSAStage}\\[2pt]
+{\Large \bfseries \INSAEntreprise}
+}};
+
+% Bloc auteurs + lien GitHub (aligne a gauche, sans debordement sur la grille de +)
+\draw (-1.6,-20.6) node [anchor=north west,color=INSA,inner sep=0.8cm]{\sffamily
+\parbox[c][][t]{0.55\paperwidth}{
+{\bfseries \INSANom}\\[2pt]
+{\small \href{https://github.com/Ilias-Bouhalla/hddl_project}{\texttt{\INSAMail}}}\\[2pt]
+{\small \INSAEncadrant}\\
+{\small \INSATuteur}}};
+
+% Date en bas a droite
+\draw (10.5,-24.2) node [anchor=north west,color=INSA,inner sep=0.8cm]{\sffamily
+\parbox[c][][t]{0.4\paperwidth}{
+\INSADate}};
+\end{tikzpicture}
+\end{fullwidth}
+\endgroup
+\newpage
+
+%----------------------------------------------------------------------------------------
+%	CORPS DU RAPPORT (2 PAGES MAX)
+%----------------------------------------------------------------------------------------
+\setcounter{page}{1}
+\input{\INSAMainFile}
+\label{lastpage}
+
+%----------------------------------------------------------------------------------------
+%	QUATRIEME DE COUVERTURE (INSA TOULOUSE)
+%----------------------------------------------------------------------------------------
+\newpage
+\begingroup
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+\node[inner sep=0pt] (background) at (current page.center) {\includegraphics[width=\paperwidth]{dernierepage.pdf}};
+\end{tikzpicture}
+\vfill
+\endgroup
+
+\end{document}
