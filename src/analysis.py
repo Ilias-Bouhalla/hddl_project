@@ -122,13 +122,19 @@ def partial_spearman(x, y, z) -> float:
     return spearman(x_resid, y_resid)
 
 
-def leave_one_family_out(df: pd.DataFrame, x: str, y: str) -> tuple[float, str]:
+def leave_one_family_out(
+    df: pd.DataFrame,
+    x: str,
+    y: str,
+    expected_sign: int = 1,
+) -> tuple[float, str]:
     families = df["family"].unique()
     rhos = {}
     for family in families:
         subset = df[df["family"] != family]
         rhos[family] = spearman(subset[x], subset[y])
-    worst = min(rhos, key=rhos.get)
+    selector = max if expected_sign < 0 else min
+    worst = selector(rhos, key=rhos.get)
     return rhos[worst], worst
 
 
@@ -137,25 +143,33 @@ def decision(
     min_loo: float,
     n_levels: int,
     rho_published: float = RHO_PUBLISHED,
+    expected_sign: int = 1,
 ) -> tuple[str, str]:
     if n_levels < MIN_LEVELS:
         return (
             "B4",
-            "L'ampleur publiee n'est pas testable sur des CNN modernes, "
-            "faute de variance du predicteur",
+            (
+                "L'ampleur publiee n'est pas testable sur des CNN modernes, "
+                "faute de variance du predicteur"
+            ),
         )
 
-    collapse = rho - min_loo
-    if min_loo < LOO_REJECT and collapse >= LOO_COLLAPSE:
+    sign = -1.0 if expected_sign < 0 else 1.0
+    s_rho = sign * rho
+    s_loo = sign * min_loo
+    collapse = s_rho - s_loo
+    if s_loo < LOO_REJECT and collapse >= LOO_COLLAPSE:
         return (
             "T3",
-            "La correlation apparente ne repose pas sur une relation generale : "
-            "elle disparait quand on exclut une famille",
+            (
+                "La correlation apparente ne repose pas sur une relation generale : "
+                "elle disparait quand on exclut une famille"
+            ),
         )
 
-    if rho >= RHO_CONFIRM:
-        fragile = min_loo < LOO_CONFIRM
-        if rho < rho_published:
+    if s_rho >= RHO_CONFIRM:
+        fragile = s_loo < LOO_CONFIRM
+        if s_rho < rho_published:
             title = "Relation reelle, d'ampleur inferieure a la publiee"
             branch = "T1'"
         else:

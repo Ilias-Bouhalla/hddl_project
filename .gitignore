@@ -13,9 +13,10 @@ wheels/
 local_test/
 scratch/
 
-# caches et artefacts locaux du volet C
+# caches et artefacts locaux
 .cache/
-results/
+.pytest_cache/
+.ruff_cache/
 
 # LaTeX build artifacts
 *.aux

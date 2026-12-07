@@ -7,9 +7,8 @@ from __future__ import annotations
 
 import argparse
 import csv
-import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -22,10 +21,18 @@ for p in (ROOT_DIR, RB_DIR):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from models.model_zoo import IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD, NormalizedModel
+from models.model_zoo import (
+    IMAGENET_DEFAULT_MEAN,
+    IMAGENET_DEFAULT_STD,
+    NormalizedModel,
+)
+
 from src.erf import build_erf_loader, compute_erf_map, erf_radii, save_erf_heatmap
 from src.train.convnext_micro import RUN_CONFIGS, build_convnext_micro, theoretical_rf
-from src.train.prepare_imagenet100_rb import REFINED_BIAS_SHAPE_WNIDS, REFINED_BIAS_TEXTURE_WNIDS
+from src.train.prepare_imagenet100_rb import (
+    REFINED_BIAS_SHAPE_WNIDS,
+    REFINED_BIAS_TEXTURE_WNIDS,
+)
 
 
 def load_causal_checkpoint(ckpt_path: Path, device: torch.device) -> tuple[NormalizedModel, dict]:

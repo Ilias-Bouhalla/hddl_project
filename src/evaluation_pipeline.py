@@ -8,6 +8,7 @@ Ce code produit en sortie des entrées dans un fichier csv au format définis da
 results/schema.md
 """
 
+import argparse
 import csv
 import os
 import sys
@@ -57,9 +58,10 @@ def evaluate_model(
     csv_path: Path = CSV_PATH,
     batch_size: int = 32,
     num_workers: int = 4,
+    force: bool = False,
 ) -> dict[str, float]:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    done = existing_pairs(csv_path)
+    done = set() if force else existing_pairs(csv_path)
     model = None
     scores: dict[str, float] = {}
 
@@ -119,8 +121,33 @@ def evaluate_model(
 
 
 def main() -> None:
-    for model_name in ALL_CNN_MODELS:
-        evaluate_model(model_name)
+    parser = argparse.ArgumentParser(
+        description="Évalue les CNN sur REFINED-BIAS (shape & texture MRR) et écrit les rangs en CSV."
+    )
+    parser.add_argument(
+        "--models",
+        nargs="+",
+        default=list(ALL_CNN_MODELS),
+        help="Modèles à évaluer (par défaut : les 21 modèles de ALL_CNN_MODELS).",
+    )
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument("--out", type=Path, default=CSV_PATH)
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Ré-évalue même si le modèle est déjà présent dans le CSV de sortie.",
+    )
+    args = parser.parse_args()
+
+    for model_name in args.models:
+        evaluate_model(
+            model_name,
+            csv_path=args.out,
+            batch_size=args.batch_size,
+            num_workers=args.num_workers,
+            force=args.force,
+        )
 
 
 if __name__ == "__main__":

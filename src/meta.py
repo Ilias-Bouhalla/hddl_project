@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 import timm
-import torch.nn as nn
+from torch import nn
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -59,7 +59,11 @@ def pick_top1(res: pd.DataFrame, tname: str) -> tuple[float, str, str]:
 def inspect_mod(tname: str) -> tuple[float, int, int]:
     net = timm.create_model(tname, pretrained=False)
     params_m = sum(p.numel() for p in net.parameters()) / 1e6
-    convs = [m for m in net.modules() if isinstance(m, nn.Conv2d)]
+    convs = [
+        m
+        for name, m in net.named_modules()
+        if isinstance(m, nn.Conv2d) and not name.startswith(("pre_logits", "head"))
+    ]
     max_k = max(max(c.kernel_size) for c in convs)
     dw = int(any(c.groups == c.in_channels > 1 for c in convs))
     return params_m, int(max_k), dw

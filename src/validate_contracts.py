@@ -130,7 +130,7 @@ def validate(directory: Path) -> list[str]:
             continue
         try:
             frames[name] = pd.read_csv(path)
-        except Exception as exc:
+        except (OSError, ValueError, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
             errors.append(f"{name} : illisible ({exc})")
             continue
         checker(frames[name], errors)

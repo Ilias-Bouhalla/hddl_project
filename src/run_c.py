@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,11 +26,12 @@ print(df[cols].sort_values("shape_sens").to_string(index=False))
 print("\n=== CORRELATIONS GLOBALES (n=21) ===")
 for x in ["erf_r50_px", "erf_r90_px"]:
     for y in ["shape_sens", "texture_sens", "pref_sens"]:
+        sign = -1 if y == "texture_sens" else 1
         r = an.spearman(df[x], df[y])
         pr = an.partial_spearman(df[x], df[y], df["top1"])
-        loo_min, loo_fam = an.leave_one_family_out(df, x, y)
-        b, title = an.decision(r, loo_min, df[x].nunique())
-        print(f"{x:10s} vs {y:12s} | rho={r:+.3f} | partiel(top1)={pr:+.3f} | minLOO={loo_min:+.3f} ({loo_fam}) | [{b}]")
+        loo_min, loo_fam = an.leave_one_family_out(df, x, y, expected_sign=sign)
+        b, title = an.decision(r, loo_min, df[x].nunique(), expected_sign=sign)
+        print(f"{x:10s} vs {y:12s} | rho={r:+.3f} | partiel(top1)={pr:+.3f} | worstLOO={loo_min:+.3f} ({loo_fam}) | [{b}]")
 
 no_bag = df[df["family"] != "bagnet"]
 print(f"\n=== SANS BAGNET (n={len(no_bag)}) ===")
