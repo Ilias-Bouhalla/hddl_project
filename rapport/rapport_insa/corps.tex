@@ -5,17 +5,20 @@
 
 Lorsqu'un réseau de neurones convolutif classe une image, il peut s'appuyer sur la silhouette globale de l'objet (sa forme) ou sur des motifs locaux répétés (sa texture). Depuis les travaux de Geirhos et al.~\cite{geirhos2019imagenet}, l'idée dominante est que les CNN entraînés sur ImageNet sont fortement biaisés vers la texture. Ce constat vient toutefois du protocole cue-conflict, qui colle par transfert de style la texture d'une classe sur la forme d'une autre. Ces images artificielles introduisent des artefacts qui peuvent fausser le comportement des modèles.
 
-Plus récemment, Kim et al.~\cite{kim2026refinedbias} ont proposé le benchmark REFINED-BIAS, qui évite le transfert de style en évaluant séparément la reconnaissance sur des contours seuls et sur des mosaïques de patchs mélangés. Avec cette mesure, les CNN classiques apparaissent nettement plus équilibrés, et les auteurs observent un lien fort entre la taille du champ réceptif et la sensibilité à la forme. Cependant, leur étude s'arrête aux architectures classiques, utilise un champ réceptif purement théorique (qui ne tient pas compte des poids appris et dépasse vite la taille de l'image) et ne contrôle pas l'effet de la précision globale ni de la méthode d'entraînement.
-
-Dans ce projet, nous avons voulu vérifier si ce lien tient encore quand on ajoute des CNN modernes, qu'on mesure le champ réceptif réellement utilisé par le réseau, et qu'on cherche à isoler ce qui relève vraiment de l'architecture par rapport à l'entraînement.
+Plus récemment, Kim et al.~\cite{kim2026refinedbias} ont proposé le benchmark REFINED-BIAS, qui évite le transfert de style en évaluant séparément la reconnaissance sur des contours seuls et sur des mosaïques de patchs mélangés. Chaque score est un MRR (\emph{mean reciprocal rank}) : la moyenne de $1/\mathrm{rank}_i$, où $\mathrm{rank}_i$ est le rang de la vraie classe parmi les 1\,000 classes d'ImageNet,
+\[
+\text{Shape-Sens}=\frac{1}{N_s}\sum_{i\in\text{contours}}\frac{1}{\mathrm{rank}_i},\qquad
+\text{Texture-Sens}=\frac{1}{N_t}\sum_{i\in\text{mosaïques}}\frac{1}{\mathrm{rank}_i}.
+\]
+On en déduit la préférence relative pour la forme, $\text{Shape-Pref} = \text{Shape-Sens} / (\text{Shape-Sens} + \text{Texture-Sens})$. Avec cette mesure, les CNN classiques apparaissent nettement plus équilibrés, et les auteurs observent un lien fort entre la taille du champ réceptif et la sensibilité à la forme. Cependant, leur étude s'arrête aux architectures classiques, utilise un champ réceptif purement théorique (qui ne tient pas compte des poids appris et dépasse vite la taille de l'image) et ne contrôle pas l'effet de la précision globale ni de la méthode d'entraînement. Nous vérifions donc si ce lien tient sur des CNN modernes, avec le champ réceptif réellement utilisé, en séparant l'effet de l'architecture de celui de l'entraînement.
 
 \section{Méthode}
 
-Nous avons d'abord repris les architectures classiques de référence (BagNet, AlexNet, VGG, ResNet, Inception) pour vérifier que nous retrouvions bien les résultats publiés, puis nous avons élargi le banc d'essai à des réseaux plus récents : des modèles légers à convolutions séparables (MobileNet, Xception), des architectures modernes à grands noyaux (ConvNeXt~\cite{liu2022convnext}, RepLKNet~\cite{ding2022replknet}, UniRepLKNet~\cite{ding2024unireplknet}), ainsi qu'un ResNet standard ré-entraîné avec une recette moderne~\cite{wightman2021resnet}. Ce dernier modèle sert de point de comparaison direct pour séparer l'effet de la recette d'entraînement de celui des grands noyaux.
+Nous avons évalué 21 CNN pré-entraînés sur ImageNet-1K. Nous avons d'abord repris les architectures classiques de référence (BagNet, AlexNet, VGG, ResNet, Inception) pour vérifier que nous retrouvions bien les résultats publiés, puis nous avons élargi le banc d'essai à des réseaux plus récents : des modèles légers à convolutions séparables (MobileNet, Xception), des architectures modernes à grands noyaux (ConvNeXt~\cite{liu2022convnext}, RepLKNet~\cite{ding2022replknet}, UniRepLKNet~\cite{ding2024unireplknet}), ainsi qu'un ResNet standard ré-entraîné avec une recette moderne~\cite{wightman2021resnet}. Ce dernier modèle sert de point de comparaison direct pour séparer l'effet de la recette d'entraînement de celui des grands noyaux.
 
-Pour dépasser les limites du champ réceptif théorique, nous avons mesuré le champ réceptif effectif (ERF) de chaque réseau~\cite{luo2016understanding} en rétropropageant le gradient depuis le centre de la dernière carte de caractéristiques vers l'image d'entrée, sur un même lot d'images pour tous les modèles. Nous avons ensuite contrôlé les variables confondantes (profondeur, nombre de paramètres, précision globale et recette) par des corrélations partielles de Spearman, regardé l'effet de la taille des grilles de texture, estimé l'incertitude par bootstrap sur les classes, et testé la sensibilité au décalage de la forme vers le bord de l'image.
+Pour dépasser les limites du champ réceptif théorique, nous avons mesuré le champ réceptif effectif (ERF) de chaque réseau~\cite{luo2016understanding} en rétropropageant le gradient depuis le centre de la dernière carte de caractéristiques vers l'image d'entrée, sur un même lot d'images pour tous les modèles. Nous avons ensuite contrôlé les variables confondantes (profondeur, nombre de paramètres, précision globale et recette) par des corrélations partielles de Spearman et estimé l'incertitude par bootstrap sur les classes.
 
-Enfin, comme les modèles pré-entraînés mélangent toujours plusieurs choix d'architecture et d'entraînement, nous avons mené une expérience contrôlée from scratch. Nous avons entraîné plusieurs variantes d'un petit réseau inspiré de ConvNeXt avec exactement la même recette, en ne changeant que la convolution spatiale : noyaux de tailles croissantes, convolution dilatée à champ réceptif équivalent, et convolution dense face à une convolution séparable.
+Enfin, comme les modèles pré-entraînés mélangent toujours plusieurs choix d'architecture et d'entraînement, nous avons mené une expérience contrôlée from scratch. Nous avons entraîné six variantes d'un petit réseau inspiré de ConvNeXt (ConvNeXtMicro) sur ImageNet-100-RB, un sous-ensemble de 100 classes d'ImageNet contenant celles de REFINED-BIAS (67\,097 images, $128\times128$ px, 60 époques, augmentations légères), avec exactement la même recette, en ne changeant que la convolution spatiale : noyaux de tailles croissantes, convolution dilatée à champ réceptif équivalent, et convolution dense face à une convolution séparable.
 
 \section{Résultats}
 
@@ -29,7 +32,7 @@ Modèle & Recette & Top-1 & ERF $r_{50}$ (px) & Shape-Sens & Texture-Sens & Biai
 \midrule
 bagnet9 & classique & 0,464 & 2,3 & 0,052 & 0,720 & Texture ($[-0{,}80, -0{,}53]$) \\
 resnet50 & classique & 0,762 & 59,2 & 0,563 & 0,568 & Équilibré ($[-0{,}20, +0{,}19]$) \\
-inception\_v3 & classique & 0,775 & 64,7 & 0,676 & 0,488 & Forme ($[+0{,}02, +0{,}39]$) \\
+inception\_v3 & classique & 0,775 & 64,7 & 0,676 & 0,488 & Indéterminé ($[-0{,}02, +0{,}38]$) \\
 resnet50.a1\_in1k & moderne & 0,804 & 55,7 & 0,785 & 0,687 & Indéterminé ($[-0{,}02, +0{,}22]$) \\
 replknet31b & moderne & 0,835 & 60,3 & 0,844 & 0,721 & Indéterminé ($[-0{,}00, +0{,}23]$) \\
 convnext\_tiny.fb & moderne & 0,821 & 60,0 & 0,856 & 0,713 & Forme ($[+0{,}04, +0{,}25]$) \\
@@ -38,7 +41,7 @@ unireplknet\_t & moderne & 0,832 & 51,2 & 0,878 & 0,628 & Forme ($[+0{,}15, +0{,
 \end{tabular}%
 }
 \vspace{-4pt}
-\captionof{table}{Synthèse des modèles clés évalués sous REFINED-BIAS. Le biais net indique si zéro est exclu de l'intervalle de confiance de la différence forme moins texture au niveau classe.}
+\captionof{table}{Extrait : 7 modèles clés sur 21. Tableau complet et définition du biais net en annexe (Tableau~\ref{tab:complet}).}
 \label{tab:synthese}
 \end{minipage}
 
@@ -55,22 +58,22 @@ unireplknet\_t & moderne & 0,832 & 51,2 & 0,878 & 0,628 & Forme ($[+0{,}15, +0{,
 \centering
 \includegraphics[width=\linewidth]{../figures/fig2_causal.png}
 \vspace{-6pt}
-\captionof{figure}{Résultats de l'expérience causale from scratch (ConvNeXtMicro) à recette strictement identique.}
+\captionof{figure}{Expérience from scratch (ConvNeXtMicro, ImageNet-100-RB) à recette identique. R1--R4 : noyaux depthwise (DW) de $3\times3$ à $31\times31$ ; R5 : $3\times3$ DW dilaté, même RF que R3 ; R6 : $3\times3$ dense.}
 \label{fig:causal}
 \end{minipage}
 
 \vspace{6pt}
-Sur les modèles pré-entraînés (Tableau~\ref{tab:synthese}), l'ERF suit bien la progression de la sensibilité à la forme tant qu'on reste sur une recette classique homogène, et ce lien ne s'explique ni par la profondeur ni par le nombre de paramètres. Dès qu'on inclut les architectures récentes, la situation change : leur ERF n'est pas plus grand que celui d'un ResNet classique (il sature déjà dans l'image), mais leur sensibilité à la forme bondit. Le témoin ResNet ré-entraîné montre que l'essentiel de ce gain vient d'abord de la recette moderne, via des augmentations fortes et une régularisation plus poussée (Figure~\ref{fig:recette}). Les grands noyaux apportent bien un gain supplémentaire à recette comparable, contrairement aux petites convolutions séparables seules.
+Sur les modèles pré-entraînés (Tableau~\ref{tab:synthese}), l'ERF suit bien la progression de la sensibilité à la forme tant qu'on reste sur une recette classique homogène, et ce lien ne s'explique ni par la profondeur ni par le nombre de paramètres (corrélation partielle de Spearman entre ERF $r_{50}$ et Shape-Sens : $\rho = +0{,}86$ sur 16 modèles). Dès qu'on inclut les architectures récentes, la situation change : leur ERF n'est pas plus grand que celui d'un ResNet classique (il sature déjà dans l'image), mais leur sensibilité à la forme bondit (0,84 à 0,88, contre 0,56 pour ResNet-50). Le témoin ResNet ré-entraîné montre que l'essentiel de ce gain vient d'abord de la recette moderne (Shape-Sens de 0,56 à 0,78 à architecture identique, soit +22 points), via des augmentations fortes et une régularisation plus poussée (Figure~\ref{fig:recette}). Les grands noyaux apportent bien un gain supplémentaire à recette comparable (+6 à +9 points), contrairement aux petites convolutions séparables seules.
 
-Le contrôle par la précision globale affine ce résultat. À niveau de précision comparable, la corrélation entre l'ERF et la sensibilité à la forme disparaît presque totalement, alors que l'anticorrélation entre l'ERF et la texture reste marquée, y compris sur les plus grosses grilles de patchs. Par ailleurs, quand la forme est décalée dans un coin, un ResNet classique perd nettement en forme et passe sous sa sensibilité texture, tandis que les grands noyaux restent dominés par la forme.
+Le contrôle par la précision globale affine ce résultat. À niveau de précision comparable, la corrélation entre l'ERF et la sensibilité à la forme disparaît presque totalement, alors que l'anticorrélation entre l'ERF et la texture reste marquée ($\rho = -0{,}65$).
 
-Il faut tout de même rester prudent modèle par modèle : en calculant les intervalles de confiance par bootstrap sur les classes plutôt que sur les images, l'incertitude s'élargit nettement (Tableau~\ref{tab:synthese}). Seuls les BagNet (et quelques VGG) penchent clairement vers la texture, et seuls les réseaux associant grands noyaux ou architecture multi-échelle et bon entraînement se détachent vraiment côté forme.
+Il faut tout de même rester prudent modèle par modèle : en calculant les intervalles de confiance par bootstrap sur les classes plutôt que sur les images, l'incertitude s'élargit nettement (Tableau~\ref{tab:synthese}). Seuls les BagNet, AlexNet et deux VGG penchent clairement vers la texture, et seuls ConvNeXt et UniRepLKNet, qui associent grands noyaux et recette moderne, se détachent vraiment côté forme.
 
-L'expérience from scratch confirme cet effet au niveau causal (Figure~\ref{fig:causal}). À recette gelée, agrandir le noyau ou dilater la convolution élargit bien l'ERF sans augmenter la sensibilité brute à la forme : c'est la sensibilité à la texture qui chute fortement, ce qui fait progresser la préférence relative pour la forme. Doubler les paramètres en convolution dense sans élargir l'ERF n'apporte rien. À champ réceptif égal, la dilatation suffit à casser la dépendance aux textures locales, mais un noyau continu préserve mieux les contours fins (sans effet de grille), tandis qu'un très grand noyau sans reparamétrisation ni augmentations fortes sur-apprend vite, ce qui rejoint la démarche de RepLKNet~\cite{ding2022replknet}.
+L'expérience from scratch confirme cet effet au niveau causal (Figure~\ref{fig:causal}). À recette gelée, agrandir le noyau ou dilater la convolution élargit bien l'ERF sans augmenter la sensibilité brute à la forme : c'est la sensibilité à la texture qui chute fortement (de 0,61 pour R1 à 0,44 pour R3, et 0,33 avec la dilatation), ce qui fait progresser Shape-Pref (de 0,41 à 0,46--0,47). Doubler les paramètres en convolution dense sans élargir l'ERF n'apporte rien. À champ réceptif égal, la dilatation réduit le plus la dépendance aux textures, mais un noyau continu préserve mieux les contours fins.
 
 \section{Conclusion}
 
-Les CNN ne sont pas condamnés au biais de texture, mais forme et texture obéissent à deux effets distincts : la méthode d'entraînement moderne fait surtout progresser la reconnaissance absolue de la forme (avec un bonus lié aux grands noyaux), tandis que l'élargissement du champ réceptif effectif réduit causalement l'appui du réseau sur les textures locales.
+Les CNN ne sont pas condamnés au biais de texture, mais forme et texture obéissent à deux effets distincts : la méthode d'entraînement moderne fait surtout progresser la reconnaissance absolue de la forme (avec un bonus lié aux grands noyaux), tandis que l'élargissement du champ réceptif effectif réduit causalement l'appui du réseau sur les textures locales. En clair : pour qu'un CNN reconnaisse mieux les formes, il faut d'abord mieux l'entraîner ; pour qu'il cesse de s'appuyer sur les textures, il faut qu'il regarde plus large.
 
 \vspace{4pt}
 \begingroup

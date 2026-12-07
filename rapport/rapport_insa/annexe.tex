@@ -1,0 +1,37 @@
+\newpage
+\fancyfoot[C]{Annexe}
+\section*{Annexe : résultats complets des 21 modèles}
+
+\begin{fullwidth}
+\noindent\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lllcccccccl@{}}
+\toprule
+Modèle & Recette & Noyaux & Top-1 & ERF $r_{50}$ & ERF $r_{90}$ & Shape-Sens & Texture-Sens & Shape-Pref & Biais net (IC 95\,\% classe) \\
+\midrule
+bagnet9 & classique & 1$\times$1 (+3$\times$3 borné) & $0{,}464$ & $2{,}3$ & $3{,}7$ & $0{,}052$ & $0{,}720$ & $0{,}067$ & Texture ($[-0{,}80, -0{,}53]$) \\
+bagnet17 & classique & 1$\times$1 (+3$\times$3 borné) & $0{,}587$ & $4{,}6$ & $7{,}1$ & $0{,}099$ & $0{,}803$ & $0{,}110$ & Texture ($[-0{,}81, -0{,}58]$) \\
+bagnet33 & classique & 1$\times$1 (+3$\times$3 borné) & $0{,}642$ & $9{,}8$ & $14{,}2$ & $0{,}244$ & $0{,}803$ & $0{,}233$ & Texture ($[-0{,}70, -0{,}40]$) \\
+alexnet & classique & 11$\times$11, 5$\times$5, 3$\times$3 & $0{,}566$ & $35{,}4$ & $64{,}0$ & $0{,}362$ & $0{,}565$ & $0{,}390$ & Texture ($[-0{,}38, -0{,}02]$) \\
+vgg11\_bn & classique & 3$\times$3 & $0{,}704$ & $28{,}1$ & $50{,}2$ & $0{,}452$ & $0{,}736$ & $0{,}381$ & Texture ($[-0{,}43, -0{,}11]$) \\
+vgg16 & classique & 3$\times$3 & $0{,}716$ & $34{,}0$ & $61{,}1$ & $0{,}478$ & $0{,}634$ & $0{,}430$ & Texture ($[-0{,}34, -0{,}00]$) \\
+vgg16\_bn & classique & 3$\times$3 & $0{,}734$ & $34{,}3$ & $62{,}5$ & $0{,}553$ & $0{,}667$ & $0{,}453$ & Indéterminé ($[-0{,}28, +0{,}05]$) \\
+vgg19\_bn & classique & 3$\times$3 & $0{,}742$ & $39{,}2$ & $73{,}2$ & $0{,}613$ & $0{,}616$ & $0{,}499$ & Équilibré ($[-0{,}17, +0{,}16]$) \\
+resnet18 & classique & 3$\times$3 (BasicBlock) & $0{,}698$ & $64{,}8$ & $102{,}5$ & $0{,}574$ & $0{,}567$ & $0{,}503$ & Équilibré ($[-0{,}16, +0{,}17]$) \\
+resnet34 & classique & 3$\times$3 (BasicBlock) & $0{,}733$ & $66{,}6$ & $103{,}0$ & $0{,}568$ & $0{,}564$ & $0{,}502$ & Équilibré ($[-0{,}19, +0{,}19]$) \\
+resnet50 & classique & 3$\times$3 (Bottleneck) & $0{,}762$ & $59{,}2$ & $98{,}8$ & $0{,}563$ & $0{,}568$ & $0{,}498$ & Équilibré ($[-0{,}20, +0{,}19]$) \\
+resnet101 & classique & 3$\times$3 (Bottleneck) & $0{,}774$ & $59{,}1$ & $100{,}4$ & $0{,}659$ & $0{,}530$ & $0{,}554$ & Indéterminé ($[-0{,}05, +0{,}33]$) \\
+resnet152 & classique & 3$\times$3 (Bottleneck) & $0{,}783$ & $60{,}7$ & $101{,}3$ & $0{,}638$ & $0{,}518$ & $0{,}552$ & Indéterminé ($[-0{,}09, +0{,}32]$) \\
+inception\_v3 & classique & 1$\times$7/7$\times$1, 1$\times$3/3$\times$1 & $0{,}775$ & $64{,}7$ & $97{,}6$ & $0{,}676$ & $0{,}488$ & $0{,}581$ & Indéterminé ($[-0{,}02, +0{,}38]$) \\
+mobilenet\_v2 & classique & 3$\times$3 (DW separable) & $0{,}719$ & $64{,}3$ & $103{,}6$ & $0{,}501$ & $0{,}609$ & $0{,}451$ & Indéterminé ($[-0{,}30, +0{,}10]$) \\
+legacy\_xception & classique & 3$\times$3 (DW separable) & $0{,}791$ & $66{,}3$ & $101{,}1$ & $0{,}579$ & $0{,}542$ & $0{,}517$ & Équilibré ($[-0{,}16, +0{,}24]$) \\
+mobilenetv3\_large\_100.ra\_in1k & moderne & 3$\times$3/5$\times$5 (DW separable + SE) & $0{,}758$ & $56{,}9$ & $102{,}6$ & $0{,}653$ & $0{,}631$ & $0{,}508$ & Équilibré ($[-0{,}14, +0{,}19]$) \\
+resnet50.a1\_in1k & moderne & 3$\times$3 (Bottleneck) & $0{,}804$ & $55{,}7$ & $95{,}0$ & $0{,}785$ & $0{,}687$ & $0{,}533$ & Indéterminé ($[-0{,}02, +0{,}22]$) \\
+convnext\_tiny.fb\_in1k & moderne & 7$\times$7 (DW separable) & $0{,}821$ & $60{,}0$ & $103{,}1$ & $0{,}856$ & $0{,}713$ & $0{,}545$ & Forme ($[+0{,}04, +0{,}25]$) \\
+unireplknet\_t & moderne & 13$\times$13 (DW dilated-reparam) & $0{,}832$ & $51{,}2$ & $100{,}5$ & $0{,}878$ & $0{,}628$ & $0{,}583$ & Forme ($[+0{,}15, +0{,}36]$) \\
+replknet31b & moderne & 31$\times$31 (DW reparam) & $0{,}835$ & $60{,}3$ & $103{,}1$ & $0{,}844$ & $0{,}721$ & $0{,}539$ & Indéterminé ($[-0{,}00, +0{,}23]$) \\
+\bottomrule
+\end{tabular}%
+}
+\captionof{table}{Résultats REFINED-BIAS des 21 CNN pré-entraînés sur ImageNet-1K (ERF en px, entrée $224\times224$). IC par bootstrap sur les classes ($B = 1\,000$). Forme / Texture : l'IC de Shape-Sens $-$ Texture-Sens exclut 0 ; Équilibré : il contient 0 et l'écart est inférieur à 0,05 ; Indéterminé : il contient 0 avec un écart plus marqué.}
+\label{tab:complet}
+\end{fullwidth}
