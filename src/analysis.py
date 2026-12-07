@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
+from scipy.stats import pearsonr, rankdata, spearmanr
+from scipy.stats import t as student_t
 
 RHO_CONFIRM = 0.60
 RHO_PUBLISHED = 0.938
@@ -110,22 +111,25 @@ def spearman(x, y) -> float:
     return float(0.0 if np.isnan(rho) else rho)
 
 
-def partial_spearman(x, y, z) -> float:
-    """Corrélation partielle de Spearman (Volet C) : régression des rangs de x et y
-    sur la covariable z brute, puis corrélation de Spearman des résidus.
-    (Note : src/testHypothese/rf_vs_depth_params.py applique la variante standard
-    par régression sur les rangs de z et Pearson des résidus ; les deux variantes
-    sont conservées pour préserver l'exacte reproductibilité des notebooks et rapports.)
-    """
-    x_rank = pd.Series(x).rank().to_numpy()
-    y_rank = pd.Series(y).rank().to_numpy()
-    z_values = np.asarray(z, dtype=np.float64)
-    design = np.column_stack([np.ones_like(z_values), z_values])
-    coef, *_ = np.linalg.lstsq(design, x_rank, rcond=None)
-    x_resid = x_rank - design @ coef
-    coef, *_ = np.linalg.lstsq(design, y_rank, rcond=None)
-    y_resid = y_rank - design @ coef
-    return spearman(x_resid, y_resid)
+def partial_spearman(
+    df: pd.DataFrame, x_col: str, y_col: str, control_cols: list[str]
+) -> tuple[float, float]:
+    """Corrélation partielle de Spearman et sa p-value (ddl n - 2 - k)."""
+    sub = df[[x_col, y_col] + control_cols].dropna()
+    n, k = len(sub), len(control_cols)
+    rx = rankdata(sub[x_col].to_numpy())
+    ry = rankdata(sub[y_col].to_numpy())
+    Z = np.column_stack([np.ones(n)] + [rankdata(sub[c].to_numpy()) for c in control_cols])
+
+    res_x = rx - Z @ np.linalg.lstsq(Z, rx, rcond=None)[0]
+    res_y = ry - Z @ np.linalg.lstsq(Z, ry, rcond=None)[0]
+    r, _ = pearsonr(res_x, res_y)
+    dof = n - 2 - k
+    if dof <= 0 or abs(r) >= 1.0:
+        return float(r), 0.0
+    t_stat = r * np.sqrt(dof / max(1.0 - r * r, 1e-12))
+    p_val = float(2.0 * student_t.sf(abs(t_stat), df=dof))
+    return float(r), p_val
 
 
 def leave_one_family_out(

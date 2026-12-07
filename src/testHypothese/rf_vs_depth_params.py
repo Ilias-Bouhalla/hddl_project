@@ -12,13 +12,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.stats import mannwhitneyu, pearsonr, rankdata, spearmanr
-from scipy.stats import t as student_t
+from scipy.stats import mannwhitneyu, pearsonr, spearmanr
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from src.analysis import partial_spearman
 from src.models_list import ALL_CNN_MODELS
 
 RANKS_CSV = ROOT_DIR / "results" / "ranks.csv"
@@ -94,24 +94,6 @@ def export_models_summary(df: pd.DataFrame) -> None:
             f"| **{r['shape_mrr']:.4f}** | {r['texture_mrr']:.4f} | {r['shape_pref']:.3f} | `{r['url']}` |"
         )
     SUMMARY_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def partial_spearman(df: pd.DataFrame, x_col: str, y_col: str, control_cols: list[str]) -> tuple[float, float]:
-    sub = df[[x_col, y_col] + control_cols].dropna()
-    n, k = len(sub), len(control_cols)
-    rx = rankdata(sub[x_col].to_numpy())
-    ry = rankdata(sub[y_col].to_numpy())
-    Z = np.column_stack([np.ones(n)] + [rankdata(sub[c].to_numpy()) for c in control_cols])
-
-    res_x = rx - Z @ np.linalg.lstsq(Z, rx, rcond=None)[0]
-    res_y = ry - Z @ np.linalg.lstsq(Z, ry, rcond=None)[0]
-    r, _ = pearsonr(res_x, res_y)
-    dof = n - 2 - k
-    if dof <= 0 or abs(r) >= 1.0:
-        return float(r), 0.0
-    t_stat = r * np.sqrt(dof / max(1.0 - r * r, 1e-12))
-    p_val = float(2.0 * student_t.sf(abs(t_stat), df=dof))
-    return float(r), p_val
 
 
 def test_h1_depth_rf_erf(df: pd.DataFrame, out_dir: Path) -> None:

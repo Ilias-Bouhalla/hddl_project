@@ -189,7 +189,7 @@
   - `sens(df)` : Shape-Sens et Texture-Sens = moyenne de `1/rank`, puis préférence = Shape-Sens / (Shape-Sens + Texture-Sens) ;
   - `sens_by_grid(df)` : Texture-Sens par taille de grille (H3) ;
   - `bootstrap_ci(df, level="image" | "class", B=1000)` : intervalle de confiance à 95 %, en rééchantillonnant les images dans chaque classe, ou les classes elles-mêmes ;
-  - `spearman(x, y)` et `partial_spearman(x, y, z=top1)`. Pour la corrélation partielle : on passe tout en rangs, on calcule les résidus de la régression linéaire sur z, puis Pearson sur les résidus ;
+  - `spearman(x, y)` et `partial_spearman(df, x, y, ["top1"])`. Pour la corrélation partielle : on passe tout en rangs, on calcule les résidus de la régression linéaire sur z, puis Pearson sur les résidus ;
   - les comparaisons par paires (série BagNet, famille V2, paire A2, ConvNeXt contre `resnet50.a1_in1k`) avec leurs intervalles de confiance.
 - [ ] Produire 3 figures :
   1. ERF contre Shape-Sens et contre Texture-Sens, points étiquetés par famille ;

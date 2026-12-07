@@ -94,7 +94,7 @@ $$\rho(X, Y) = r(\tilde{X}, \tilde{Y})$$
 
 **Problème** : une corrélation brute entre $X$ (`ERF`) et $Y$ (`Shape-Sens`) peut être induite par un ensemble de **variables confondantes** $Z = (Z_1, \dots, Z_k)$ (ex. profondeur, nombre de paramètres, recette d'entraînement).
 
-**Méthode implémentée dans `src/testHypothese/rf_vs_depth_params.py` (`partial_spearman`)** :
+**Méthode implémentée dans `src/analysis.py` (`partial_spearman`, utilisée aussi par `src/testHypothese/rf_vs_depth_params.py`)** :
 
 1. **Passage en rangs** : on calcule $\tilde{x} = \text{rang}(X)$, $\tilde{y} = \text{rang}(Y)$, et la matrice de design $\tilde{\mathbf{Z}} = [\mathbf{1}, \text{rang}(Z_1), \dots, \text{rang}(Z_k)] \in \mathbb{R}^{n \times (k+1)}$.
 2. **Projection orthogonale (retrait de l'effet de $Z$)** : on ajuste deux régressions linéaires par moindres carrés ordinaires :

@@ -52,7 +52,7 @@ for x in ["erf_r50_px", "erf_r90_px"]:
     for y in ["shape_sens", "texture_sens", "pref_sens"]:
         sign = -1 if y == "texture_sens" else 1
         r = an.spearman(df[x], df[y])
-        pr = an.partial_spearman(df[x], df[y], df["top1"])
+        pr = an.partial_spearman(df, x, y, ["top1"])[0]
         loo_min, loo_fam = an.leave_one_family_out(df, x, y, expected_sign=sign)
         b, title = an.decision(r, loo_min, df[x].nunique(), expected_sign=sign)
         print(f"{x:10s} vs {y:12s} | rho={r:+.3f} | partiel(top1)={pr:+.3f} | worstLOO={loo_min:+.3f} ({loo_fam}) | [{b}]")
@@ -62,7 +62,7 @@ print(f"\n=== SANS BAGNET (n={len(no_bag)}) ===")
 for x in ["erf_r50_px", "erf_r90_px"]:
     for y in ["shape_sens", "texture_sens", "pref_sens"]:
         r = an.spearman(no_bag[x], no_bag[y])
-        pr = an.partial_spearman(no_bag[x], no_bag[y], no_bag["top1"])
+        pr = an.partial_spearman(no_bag, x, y, ["top1"])[0]
         print(f"{x:10s} vs {y:12s} | rho={r:+.3f} | partiel(top1)={pr:+.3f}")
 
 mod = df[df["recipe"] == "modern"]
@@ -79,9 +79,9 @@ for gr in sorted(g["grid"].unique()):
     sub = g[g["grid"] == gr]
     sub_nb = sub[sub["family"] != "bagnet"]
     r_all = an.spearman(sub["erf_r50_px"], sub["texture_sens"])
-    pr_all = an.partial_spearman(sub["erf_r50_px"], sub["texture_sens"], sub["top1"])
+    pr_all = an.partial_spearman(sub, "erf_r50_px", "texture_sens", ["top1"])[0]
     r_nb = an.spearman(sub_nb["erf_r50_px"], sub_nb["texture_sens"])
-    pr_nb = an.partial_spearman(sub_nb["erf_r50_px"], sub_nb["texture_sens"], sub_nb["top1"])
+    pr_nb = an.partial_spearman(sub_nb, "erf_r50_px", "texture_sens", ["top1"])[0]
     print(f"grille {int(gr):2d}x{int(gr):2d} | all: rho={r_all:+.3f} partiel={pr_all:+.3f} | sans_bag: rho={r_nb:+.3f} partiel={pr_nb:+.3f}")
 
 print("\n=== BOOTSTRAP IC 95% (B=1000) : PAIRES CLES ===")
