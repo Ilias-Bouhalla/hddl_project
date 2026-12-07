@@ -1,3 +1,27 @@
+"""
+Analyse finale : lien entre taille du champ réceptif effectif (ERF) et biais forme/texture.
+
+Hypothèse testée : plus l'ERF d'un modèle est grand, plus il est sensible à la
+forme (shape_sens ↑, pref_sens ↑) et moins à la texture (texture_sens ↓).
+
+Entrées (dossier results/, validées par validate_contracts avant toute analyse) :
+    ranks.csv  rangs de la bonne classe par modèle / image / condition
+    erf.csv    rayons de l'ERF par modèle (erf_r50_px, erf_r90_px)
+    meta.csv   métadonnées : famille, recette (tv1 / modern), top1
+
+Sorties : affichage console uniquement, aucun fichier écrit.
+    1. Scores de sensibilité par modèle (triés par shape_sens)
+    2. Corrélations de Spearman ERF × scores sur les 21 modèles :
+       brute, partielle (contrôle top1), pire cas leave-one-family-out, verdict
+    3. Mêmes corrélations sans les BagNet (ERF extrêmement petits par construction)
+    4. Comparaison des recettes : tv1 hors BagNet vs modern
+    5. Corrélations ERF × texture_sens par taille de grille
+    6. IC 95 % par bootstrap (B=1000, niveaux image et classe) pour 9 modèles clés
+
+Usage :
+    python scripts/<nom_du_fichier>.py
+"""
+
 import sys
 from pathlib import Path
 
