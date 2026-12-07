@@ -334,7 +334,7 @@ Architecture compacte inspirée de ConvNeXt (**4 étages**, `depths=(2, 2, 4, 2)
 
 #### 3. Recette d'entraînement & évaluation (`train_causal.py`, `eval_causal.py`)
 
-* **Recette strictement identique** pour les 6 runs (`seed=42`, plus logs `seed=43` dans `results/causal/`) : optimiseur **AdamW** (`lr=1e-3`, `weight_decay=0.05`), *cosine decay* jusqu'à `1e-6` + **5 époques de warmup**, **60 époques** en `128×128`, précision mixte (**AMP**), et **augmentations légères** (`RandomResizedCrop` + flip horizontal uniquement, sans Mixup/CutMix/RandAugment afin de ne pas confondre l'effet des augmentations avec celui du champ réceptif).
+* **Recette strictement identique** pour les 6 runs (`seed=42`) : optimiseur **AdamW** (`lr=1e-3`, `weight_decay=0.05`), *cosine decay* jusqu'à `1e-6` + **5 époques de warmup**, **60 époques** en `128×128`, précision mixte (**AMP**), et **augmentations légères** (`RandomResizedCrop` + flip horizontal uniquement, sans Mixup/CutMix/RandAugment afin de ne pas confondre l'effet des augmentations avec celui du champ réceptif).
 * **Évaluation** : `Shape-Sens`, `Texture-Sens` et `Shape-Pref` (MRR sur les **100 classes** de `ImageNet-100-RB`, images `REFINED-BIAS` évaluées en `160×160` pour rester proche de la résolution d'entraînement tout en préservant les contours fins) + mesure de l'**ERF** (`r50`, `r90`) sur les mêmes 100 images fixes (`results/erf_images.txt`, `224×224`, échelle commune avec la partie I). *(Les MRR sur 100 classes sont comparés uniquement entre runs du protocole contrôlé, et non directement avec les scores sur 1 000 classes de la partie I.)*
 
 #### 4. Résultats des 6 runs causaux (`results/causal/causal_results.csv`)

@@ -42,7 +42,7 @@ Strictement identique pour tous les runs afin de ne pas mélanger d'effet d'augm
 * **Durée & résolution** : **60 époques** en `128×128`
 * **Augmentations légères** : `RandomResizedCrop(128, scale=(0.5, 1.0))` + `RandomHorizontalFlip()` uniquement (pas de Mixup, CutMix ni RandAugment)
 * **Précision mixte** : AMP automatique (`bfloat16` sur RTX Ada Lovelace, sinon `float16`)
-* **Reproductibilité** : graine fixe (`--seed 42`, possibilité de relancer `--seed 43` sur `R1` et `R3`/`R4` pour estimer la variance due à la graine)
+* **Reproductibilité** : graine fixe (`--seed 42`)
 * **Sorties** : meilleur checkpoint sauvegardé dans `checkpoints/causal/<run>_seed<seed>.pt` et courbe d'entraînement dans `results/causal/<run>_seed<seed>_log.csv`.
 
 ---
@@ -78,9 +78,6 @@ Pour chaque checkpoint dans `checkpoints/causal/` :
 
 # (Optionnel) Si R4 dépasse la VRAM : réduire batch-size et compenser par grad-accum
 .venv/bin/python src/train/train_causal.py --run R4 --batch-size 128 --grad-accum 2
-
-# (Optionnel) 2e graine pour mesurer la variance
-.venv/bin/python src/train/train_causal.py --run R1 --seed 43
 
 # 4. Évaluer tous les checkpoints sur REFINED-BIAS (100 classes) + ERF
 .venv/bin/python src/train/eval_causal.py --img-size 160 --plot-erf
