@@ -1,7 +1,7 @@
 \begin{fullwidth}
 \sloppy
 
-\section{Contexte et question étudiée}
+\section{Introduction}
 
 Lorsqu'un réseau de neurones convolutif classe une image, il peut s'appuyer sur la silhouette globale de l'objet (sa forme) ou sur des motifs locaux répétés (sa texture). Depuis les travaux de Geirhos et al.~\cite{geirhos2019imagenet}, l'idée dominante est que les CNN entraînés sur ImageNet sont fortement biaisés vers la texture. Ce constat vient toutefois du protocole cue-conflict, qui colle par transfert de style la texture d'une classe sur la forme d'une autre. Ces images artificielles introduisent des artefacts qui peuvent fausser le comportement des modèles.
 
@@ -9,7 +9,7 @@ Plus récemment, Kim et al.~\cite{kim2026refinedbias} ont proposé le benchmark 
 
 Dans ce projet, nous avons voulu vérifier si ce lien tient encore quand on ajoute des CNN modernes, qu'on mesure le champ réceptif réellement utilisé par le réseau, et qu'on cherche à isoler ce qui relève vraiment de l'architecture par rapport à l'entraînement.
 
-\section{Méthode suivie}
+\section{Méthode}
 
 Nous avons d'abord repris les architectures classiques de référence (BagNet, AlexNet, VGG, ResNet, Inception) pour vérifier que nous retrouvions bien les résultats publiés, puis nous avons élargi le banc d'essai à des réseaux plus récents : des modèles légers à convolutions séparables (MobileNet, Xception), des architectures modernes à grands noyaux (ConvNeXt~\cite{liu2022convnext}, RepLKNet~\cite{ding2022replknet}, UniRepLKNet~\cite{ding2024unireplknet}), ainsi qu'un ResNet standard ré-entraîné avec une recette moderne~\cite{wightman2021resnet}. Ce dernier modèle sert de point de comparaison direct pour séparer l'effet de la recette d'entraînement de celui des grands noyaux.
 
@@ -17,10 +17,11 @@ Pour dépasser les limites du champ réceptif théorique, nous avons mesuré le 
 
 Enfin, comme les modèles pré-entraînés mélangent toujours plusieurs choix d'architecture et d'entraînement, nous avons mené une expérience contrôlée from scratch. Nous avons entraîné plusieurs variantes d'un petit réseau inspiré de ConvNeXt avec exactement la même recette, en ne changeant que la convolution spatiale : noyaux de tailles croissantes, convolution dilatée à champ réceptif équivalent, et convolution dense face à une convolution séparable.
 
-\vspace{4pt}
+\section{Résultats}
+
 \noindent\begin{minipage}{\linewidth}
 \centering
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.08}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}llccccc@{}}
 \toprule
@@ -42,8 +43,6 @@ unireplknet\_t & moderne & 0,832 & 51,2 & 0,878 & 0,628 & Forme ($[+0{,}15, +0{,
 \end{minipage}
 
 \newpage
-
-\section{Résultats et discussion}
 
 \noindent\begin{minipage}[t]{0.485\linewidth}
 \centering
