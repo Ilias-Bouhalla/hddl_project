@@ -1,0 +1,154 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Rapport BE HDDL — Template INSA GMM
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[
+	a4paper,
+	12pt,
+]{INSAGMM}
+
+\rightheadercontent{\includegraphics[height=1cm]{MiniLogo.png}}
+
+\usepackage[provide=*,french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{pdfpages}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{INSA}{RGB}{229,38,19}
+
+\newcommand{\gh}[2]{\href{https://github.com/Ilias-Bouhalla/hddl_project/blob/main/#1}{\texttt{#2}}}
+
+\usepackage{ifthen}
+\usepackage{draftwatermark}
+\input{parametres}
+
+\ifthenelse{\equal{\INSAConfidentiel}{True}}{%
+  \SetWatermarkText{Confidentiel}
+  \SetWatermarkScale{0.6}
+  \SetWatermarkColor[gray]{0.92}
+}{%
+  \SetWatermarkText{}
+  \SetWatermarkScale{0}
+  \SetWatermarkColor[gray]{1.}
+}
+
+\begin{document}
+
+%----------------------------------------------------------------------------------------
+%	TITLE PAGE
+%----------------------------------------------------------------------------------------
+\begingroup
+\thispagestyle{empty}
+\begin{fullwidth}
+\begin{tikzpicture}[remember picture,overlay]
+\node[inner sep=0pt] (background) at (current page.center) {\includegraphics[width=\paperwidth]{premierepage.pdf}};
+
+\draw[color=INSA,ultra thick] (-0.8,-13) rectangle ++(10,-5) node[pos=.5] {
+\includegraphics[width=9.6cm,height=4.7cm,keepaspectratio]{image.png}
+};
+\draw (-1,-2) node [anchor=north west,color=INSA, fill=INSA,fill opacity=0,text opacity=1,inner sep=1cm,rounded corners=15pt]{\huge\bfseries\sffamily \centering
+\parbox[c][][t]{0.43\paperwidth}{
+{ \INSATitre }}};
+\draw (-1,-6.0) node [anchor=north west,color=INSA, fill=INSA,fill opacity=0,text opacity=1,inner sep=1cm,rounded corners=15pt]{\large\sffamily \centering
+\parbox[c][][t]{0.35\paperwidth}{
+{\INSASousTitre}}};
+
+\draw (11.8,2.4) node[anchor=north west] {
+\parbox{0.43\paperwidth}{
+\includegraphics[height=4.4cm]{Logo.png}
+}
+};
+\draw (-2,-18) node [anchor=north west,color=INSA,text opacity=1,inner sep=1cm]{\sffamily
+\parbox[c][][t]{0.8\paperwidth}{
+{\Huge \bfseries \INSAStage}\\
+{\Large \bfseries \INSAEntreprise}
+}};
+\draw (-2,-20) node [anchor=north west,color=INSA,text opacity=1,inner sep=1cm]{\sffamily
+\parbox[c][][t]{0.8\paperwidth}{
+{\bfseries \INSAPrenom \ \INSANom \ (\INSAMail)}\\
+{\small \INSAEncadrant}\\
+{\small \INSATuteur}}};
+\draw (10,-24) node [anchor=north west,color=INSA,text opacity=1,inner sep=1cm]{\sffamily
+\parbox[c][][t]{0.8\paperwidth}{
+\INSADate}};
+\end{tikzpicture}
+\end{fullwidth}
+\endgroup
+\newpage
+
+%----------------------------------------------------------------------------------------
+%	DISCLAIMER / RESUME / COPYRIGHT PAGE
+%----------------------------------------------------------------------------------------
+\thispagestyle{empty}
+\begin{fullwidth}
+	\footnotesize
+	\INSADisclaimer
+	\subsection*{Résumé grand public}
+	\begin{tikzpicture}
+\draw[INSA] (0.1,-7.2) rectangle ++(17.6,-12) node[pos=.5,color=black] {
+\parbox{0.82\paperwidth}{
+\normalsize \INSATextIntro
+}
+};
+\end{tikzpicture}
+	\vfill
+	\INSACopyright
+\end{fullwidth}
+
+\newpage
+\thispagestyle{empty}
+
+%----------------------------------------------------------------------------------------
+%	TABLE OF CONTENTS
+%----------------------------------------------------------------------------------------
+\thispagestyle{empty}
+\begin{twothirdswidth}
+	\tableofcontents
+\end{twothirdswidth}
+
+\newpage
+\setcounter{page}{1}
+
+%----------------------------------------------------------------------------------------
+%	DEBUT DU RAPPORT
+%----------------------------------------------------------------------------------------
+\input{\INSAMainFile}
+
+%----------------------------------------------------------------------------------------
+%	REFERENCES / BIBLIOGRAPHY
+%----------------------------------------------------------------------------------------
+\label{lastpage}
+\newpage
+\pagenumbering{roman}
+\fancyfoot[C]{Page \thepage~/ \pageref{lastpage2}}
+\addcontentsline{toc}{section}{Bibliographie}
+
+\begin{twothirdswidth}
+	\renewcommand{\refname}{Bibliographie}
+	\bibliographystyle{plain}
+	\bibliography{biblio}
+\end{twothirdswidth}
+
+%----------------------------------------------------------------------------------------
+%	APPENDICES
+%----------------------------------------------------------------------------------------
+\newpage
+\section*{Annexes}
+\begin{appendices}
+\input{\INSAAppendice}
+\end{appendices}
+
+%----------------------------------------------------------------------------------------
+%	DERNIERE PAGE
+%----------------------------------------------------------------------------------------
+\label{lastpage2}
+\newpage
+\begingroup
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+\node[inner sep=0pt] (background) at (current page.center) {\includegraphics[width=\paperwidth]{dernierepage.pdf}};
+\end{tikzpicture}
+\vfill
+\endgroup
+
+\end{document}

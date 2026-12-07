@@ -1,0 +1,43 @@
+\begin{fullwidth}
+
+\section{Reproductibilité et commandes clés}
+
+Tous les résultats chiffrés de ce rapport sont versionnés dans le dossier \texttt{results/} de la branche \texttt{main} du dépôt (\href{https://github.com/Ilias-Bouhalla/hddl_project}{\texttt{github.com/Ilias-Bouhalla/hddl\_project}}) et reliés à leurs scripts générateurs :
+
+\begin{lstlisting}[language=bash]
+# 1. Cloner avec le sous-module REFINED-BIAS (6 000 images) et installer l'environnement
+git clone --recurse-submodules https://github.com/Ilias-Bouhalla/hddl_project.git
+cd hddl_project && uv sync
+./scripts/download_checkpoints.sh
+
+# 2. Valider les contrats CSV et executer la suite de tests (contrats + notebook)
+uv run python src/validate_contracts.py
+uv run pytest
+
+# 3. Reproduire toutes les analyses statistiques et figures (Volet C + H1-H5)
+uv run python src/run_c.py
+uv run python src/testHypothese/rf_vs_depth_params.py
+
+# 4. Relancer l'evaluation REFINED-BIAS (ex. ResNet-50) ou l'ERF
+uv run python src/evaluation_pipeline.py --models resnet50 --force --out /tmp/ranks_check.csv
+uv run python src/erf.py --check --plot
+\end{lstlisting}
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Fichier de résultat & Script générateur & Contenu vérifié \\
+\midrule
+\texttt{results/ranks.csv} & \texttt{src/evaluation\_pipeline.py} & $126\,000$ rangs ($21$ CNN $\times 6\,000$ images) \\
+\texttt{results/erf.csv} & \texttt{src/erf.py} & \texttt{erf\_r50\_px}, \texttt{erf\_r90\_px} sur \texttt{erf\_images.txt} \\
+\texttt{results/meta.csv} & \texttt{src/meta.py} & Famille, recette, \texttt{max\_kernel}, \texttt{params\_M}, \texttt{top1} \\
+\texttt{results/models\_summary.csv} & \texttt{src/testHypothese/rf\_vs\_depth\_params.py} & Tableau consolidé des 21 modèles \\
+\texttt{results/causal/causal\_results.csv} & \texttt{src/train/eval\_causal.py} & Métriques MRR (100 cls) et ERF des 6 runs causaux \\
+\bottomrule
+\end{tabular}%
+}
+\captionof{table}{Traçabilité directe entre les scripts du dépôt et les résultats présentés dans ce rapport.}
+\end{center}
+
+\end{fullwidth}

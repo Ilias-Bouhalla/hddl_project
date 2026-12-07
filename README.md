@@ -76,8 +76,6 @@ chmod +x scripts/*.sh
 │   ├── meta.py                  # Volet C : métadonnées & Top-1 (results/meta.csv)
 │   ├── analysis.py / run_c.py   # Corrélations partielles, LOO par famille, bootstrap IC 95 %
 │   ├── validate_contracts.py    # Validation automatique des contrats CSV (results/schema.md)
-│   ├── eval_cue_conflict.py     # H3 : évaluation cue-conflict (results/cue_conflict.csv)
-│   ├── analyse_h3.py            # H3 : comparaison cue-conflict vs REFINED-BIAS (tau de Kendall)
 │   ├── testHypothese/           # Scripts d'analyse H1–H5, Grad-CAM/SmoothGrad, test de bord
 │   └── train/                   # Protocole causal from scratch (ConvNeXtMicro sur ImageNet-100-RB)
 ├── notebooks/                   # Notebooks d'analyse reproductibles (analyse_refined_bias.ipynb)
@@ -97,10 +95,9 @@ Tous les résultats consolidés sont déjà versionnés dans `results/` (schéma
 uv run python src/validate_contracts.py
 uv run pytest
 
-# 2. Reproduire les analyses statistiques et toutes les figures (H1–H5, Volet C, H3)
+# 2. Reproduire les analyses statistiques et toutes les figures (H1–H5, Volet C)
 uv run python src/run_c.py
 uv run python src/testHypothese/rf_vs_depth_params.py
-uv run python src/analyse_h3.py
 
 # 3. Relancer l'évaluation REFINED-BIAS sur un modèle (ex. ResNet-50) ou sur les 21 modèles
 uv run python src/evaluation_pipeline.py --models resnet50 --force --out /tmp/ranks_check.csv
@@ -307,16 +304,9 @@ Comparer directement les CNN à grands noyaux (`Shape-Sens` entre `0.844` et `0.
 * **Robustesse spatiale confirmée** : lors du test de décalage de la forme vers un coin (`src/testHypothese/shift_border_test.py`), `RepLKNet-31B` (`0.757 > 0.721`) et `UniRepLKNet-T` (`0.738 > 0.628`) restent dominés par la forme, contrairement à `ResNet-50` (`0.410 < 0.568`).
 * **Limite résiduelle** : de légères différences subsistent entre `A1` (LAMB 600 époques, BCE) et les recettes auteurs des grands noyaux (AdamW 300 époques, LayerNorm, GELU) — d'où l'expérience causale *from scratch* présentée en section IV (`doc/train_causal.md`).
 
-### III. `cue-conflict` vs `REFINED-BIAS` : concordance des classements (H3)
+### III. Comparaison avec `cue-conflict` (bonus hors périmètre)
 
-Avec `src/eval_cue_conflict.py` et `src/analyse_h3.py`, nous comparons sur **14 CNN** (`results/cue_conflict.csv`) le *Shape Bias* classique de Geirhos et al. (`cue-conflict`, 1 200 images stylisées) à `Shape-Pref` sous `REFINED-BIAS` :
-
-* **Concordance globale ($n = 14$)** : $\tau$ de Kendall = **`+0.670`** (IC 95 % `[+0.253, +0.929]`, $p = 4.5\times 10^{-4}$), Spearman $\rho = +0.807$. Cette corrélation est tirée par les extrêmes (`BagNet-9/17/33` en bas, `Inception-v3` et `ConvNeXt-T` en haut).
-* **Hors `BagNet` ($n = 11$)** : la concordance chute à $\tau = \mathbf{+0.491}$ (IC 95 % `[-0.102, +0.918]`, $p = 0.041$), avec des inversions marquées :
-  * `alexnet` est classé **3e** sur `cue-conflict` (`0.239`) mais **10e** sur `REFINED-BIAS` (`0.390`, $\Delta\text{rang} = -7$).
-  * `resnet50.a1_in1k` reste quasi indiscernable de `resnet50` `tv1` sur `cue-conflict` (`0.212` vs `0.214`, **7e**), alors qu'il grimpe **3e** sur `REFINED-BIAS` (`0.533` vs `0.498`, $\Delta\text{rang} = +4$).
-
-![Comparaison Cue-Conflict vs REFINED-BIAS (H3)](results/figures/fig_h3_cue_vs_rb.png)
+*(Volet bonus non retenu dans le rendu principal ; le projet se concentre sur l'évaluation `REFINED-BIAS`, la mesure de l'ERF, l'isolation statistique des confondants et la validation causale ci-dessous.)*
 
 ### IV. Entraînement contrôlé (*from scratch*) : MicroConvNeXt (partie causale)
 

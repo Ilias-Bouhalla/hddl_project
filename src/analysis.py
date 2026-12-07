@@ -111,6 +111,12 @@ def spearman(x, y) -> float:
 
 
 def partial_spearman(x, y, z) -> float:
+    """Corrélation partielle de Spearman (Volet C) : régression des rangs de x et y
+    sur la covariable z brute, puis corrélation de Spearman des résidus.
+    (Note : src/testHypothese/rf_vs_depth_params.py applique la variante standard
+    par régression sur les rangs de z et Pearson des résidus ; les deux variantes
+    sont conservées pour préserver l'exacte reproductibilité des notebooks et rapports.)
+    """
     x_rank = pd.Series(x).rank().to_numpy()
     y_rank = pd.Series(y).rank().to_numpy()
     z_values = np.asarray(z, dtype=np.float64)
