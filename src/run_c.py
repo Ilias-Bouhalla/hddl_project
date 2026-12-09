@@ -19,7 +19,7 @@ Sorties : affichage console uniquement, aucun fichier écrit.
     6. IC 95 % par bootstrap (B=1000, niveaux image et classe) pour 9 modèles clés
 
 Usage :
-    python scripts/<nom_du_fichier>.py
+    uv run python src/run_c.py
 """
 
 import sys
